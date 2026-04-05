@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Exam Schedule · UniSched AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .exams-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 2rem;
+    }
+    .exam-card {
+        background: white;
+        border-radius: 1rem;
+        box-shadow: var(--shadow);
+        transition: transform 0.2s;
+        border: none;
+        overflow: hidden;
+    }
+    .exam-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+    }
+    .exam-date {
+        background: var(--primary);
+        color: white;
+        padding: 1rem;
+        text-align: center;
+        font-weight: 600;
+    }
+    .exam-details {
+        padding: 1.5rem;
+    }
+    .exam-details h5 {
+        margin-bottom: 0.5rem;
+        color: var(--primary);
+    }
+    .exam-meta {
+        display: flex;
+        justify-content: space-between;
+        color: #6c757d;
+        font-size: 0.9rem;
+        margin-top: 1rem;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+    }
+    .empty-icon {
+        font-size: 4rem;
+        color: #dee2e6;
+        margin-bottom: 1rem;
+    }
+    @media (max-width: 576px) {
+        .exams-header {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="exams-header">
+        <h2 class="page-title"><i class="fas fa-pencil-alt me-2"></i>Exam Schedule</h2>
+        <button class="btn btn-primary" id="downloadBtn"><i class="fas fa-download"></i> Download Schedule</button>
+    </div>
+
+    <!-- Filter by month (optional) -->
+    <div class="mb-3">
+        <select id="monthFilter" class="form-select w-auto">
+            <option value="">All Months</option>
+            <option value="01">January</option>
+            <option value="02">February</option>
+            <option value="03">March</option>
+            <option value="04">April</option>
+            <option value="05">May</option>
+            <option value="06">June</option>
+            <option value="07">July</option>
+            <option value="08">August</option>
+            <option value="09">September</option>
+            <option value="10">October</option>
+            <option value="11">November</option>
+            <option value="12">December</option>
+        </select>
+    </div>
+
+    <!-- Exams grid -->
+    <div id="examsGrid" class="row g-4">
+        <div class="col-12 text-center py-5">
+            <div class="spinner"></div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .spinner {
+        display: inline-block;
+        width: 40px;
+        height: 40px;
+        border: 3px solid rgba(0,0,0,0.1);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const grid = document.getElementById('examsGrid');
+        const monthFilter = document.getElementById('monthFilter');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        let allExams = [];
+
+        async function loadExams() {
+            grid.innerHTML = '<div class="col-12 text-center py-5"><div class="spinner"></div></div>';
+            try {
+                const response = await authManager.authenticatedFetch('/api/student/exams/');
+                if (!response.ok) throw new Error('Failed to load');
+                const data = await response.json();
+                allExams = data.exams || data;
+            } catch (error) {
+                allExams = getMockExams();
+            }
+            renderExams();
+        }
+
+        function renderExams() {
+            const month = monthFilter.value;
+            let filtered = allExams;
+            if (month) {
+                filtered = filtered.filter(e => e.date && e.date.substr(5,2) === month);
+            }
+
+            if (!filtered.length) {
+                grid.innerHTML = '<div class="col-12"><div class="empty-state"><div class="empty-icon">📅</div><h5>No exams scheduled</h5><p class="text-muted">Check back later.</p></div></div>';
+                return;
+            }
+
+            let html = '';
+            filtered.forEach(e => {
+                const dateObj = new Date(e.date);
+                const day = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+                const formattedDate = dateObj.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+                html += `
+                    <div class="col-md-6 col-lg-4">
+                        <div class="exam-card h-100">
+                            <div class="exam-date">${day}<br>${formattedDate}</div>
+                            <div class="exam-details">
+                                <h5>${escapeHtml(e.unit_code)} – ${escapeHtml(e.unit_name)}</h5>
+                                <p><i class="fas fa-clock me-2"></i>${escapeHtml(e.time)}</p>
+                                <p><i class="fas fa-map-marker-alt me-2"></i>${escapeHtml(e.venue)}</p>
+                                <div class="exam-meta">
+                                    <span>Duration: ${escapeHtml(e.duration || '2h')}</span>
+                                    <span>Seat: ${escapeHtml(e.seat || 'TBA')}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            grid.innerHTML = html;
+        }
+
+        monthFilter.addEventListener('change', renderExams);
+
+        downloadBtn.addEventListener('click', function() {
+            const rows = [['Unit Code', 'Unit Name', 'Date', 'Time', 'Venue', 'Duration', 'Seat']];
+            allExams.forEach(e => {
+                rows.push([e.unit_code, e.unit_name, e.date, e.time, e.venue, e.duration || '2h', e.seat || 'TBA']);
+            });
+            const csv = rows.map(r => r.join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'exams.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Exam schedule downloaded', 'success');
+        });
+
+        function getMockExams() {
+            return [
+                { unit_code: 'CSC101', unit_name: 'Intro to Programming', date: '2026-04-15', time: '9:00 AM', venue: 'Hall A', duration: '2h', seat: '101' },
+                { unit_code: 'CSC201', unit_name: 'Data Structures', date: '2026-04-20', time: '2:00 PM', venue: 'Hall B', duration: '2h', seat: '205' },
+            ];
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        loadExams();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,64 @@
+/* backend/static/css/admin_custom.css */
+/* Custom styling for Django Admin interface */
+
+/* University of Embu branding */
+:root {
+    --primary: #2c3e50;
+    --secondary: #4a6491;
+    --accent: #e74c3c;
+    --light: #ecf0f1;
+    --dark: #2c3e50;
+}
+
+/* Header styling */
+#header {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    color: white;
+}
+
+/* Module headers */
+.module h2, .module caption {
+    background: var(--secondary);
+    color: white;
+}
+
+/* Buttons */
+.button, input[type=submit], input[type=button] {
+    background: var(--secondary);
+}
+
+.button.default, input[type=submit].default {
+    background: var(--accent);
+}
+
+/* Links */
+a:link, a:visited {
+    color: var(--secondary);
+}
+
+/* Dashboard modules */
+.dashboard .module table th {
+    background: var(--light);
+}
+
+/* Login page */
+.login #header {
+    background: var(--primary);
+}
+
+.login #content {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+/* Custom branding */
+.branding h1 {
+    font-weight: 300;
+    letter-spacing: 1px;
+}
+
+.branding h1:before {
+    content: "🏫 ";
+    font-size: 24px;
+}

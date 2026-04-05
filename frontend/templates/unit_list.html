@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Course Units · UniSched AI{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="page-title mb-0">Course Units</h2>
+        <button class="btn btn-primary" onclick="showAddUnitModal()">
+            <i class="fas fa-plus me-2"></i>Add Unit
+        </button>
+    </div>
+
+    <!-- Filters -->
+    <div class="row g-2 mb-4">
+        <div class="col-md-6">
+            <input type="text" id="searchUnit" class="form-control" placeholder="Search units...">
+        </div>
+        <div class="col-md-3">
+            <select id="courseFilter" class="form-select">
+                <option value="">All Courses</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select id="yearFilter" class="form-select">
+                <option value="">All Years</option>
+                <option value="1">Year 1</option>
+                <option value="2">Year 2</option>
+                <option value="3">Year 3</option>
+                <option value="4">Year 4</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Units Grid -->
+    <div class="units-grid" id="unitsGrid">
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Unit Modal (Bootstrap-style but using manual JS) -->
+<div class="modal" id="addUnitModal" tabindex="-1" style="display: none;">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Unit</h5>
+                <button type="button" class="btn-close" onclick="closeModal('addUnitModal')"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addUnitForm">
+                    <div class="mb-3">
+                        <label class="form-label">Unit Code</label>
+                        <input type="text" name="code" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Unit Name</label>
+                        <input type="text" name="name" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Course</label>
+                        <select name="course" class="form-select" required></select>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Credit Hours</label>
+                            <input type="number" name="credit_hours" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Weekly Hours</label>
+                            <input type="number" name="weekly_hours" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Semester</label>
+                            <select name="semester" class="form-select" required>
+                                <option value="1">Semester 1</option>
+                                <option value="2">Semester 2</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Year of Study</label>
+                            <select name="year_of_study" class="form-select" required>
+                                <option value="1">Year 1</option>
+                                <option value="2">Year 2</option>
+                                <option value="3">Year 3</option>
+                                <option value="4">Year 4</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Unit Type</label>
+                        <select name="unit_type" class="form-select" required>
+                            <option value="core">Core Unit</option>
+                            <option value="elective">Elective Unit</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('addUnitModal')">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveUnit()">Save Unit</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Keep your original custom styles (slightly refined) -->
+<style>
+.units-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1rem;
+}
+
+.unit-card {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: 1px solid #f0f0f0;
+}
+
+.unit-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+}
+
+.unit-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.unit-code {
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+
+.unit-type {
+    background: #f0f0f0;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    text-transform: capitalize;
+}
+
+.unit-details {
+    margin: 1rem 0;
+    font-size: 0.9rem;
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.35rem 0;
+    border-bottom: 1px dashed #f0f0f0;
+}
+
+.detail-row:last-child {
+    border-bottom: none;
+}
+
+.unit-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid #f0f0f0;
+}
+</style>
+
+<script>
+// Your existing JavaScript – unchanged
+document.addEventListener('DOMContentLoaded', function() {
+    loadUnits();
+    loadCourses();
+});
+
+async function loadUnits() {
+    const grid = document.getElementById('unitsGrid');
+    grid.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>';
+    
+    try {
+        const response = await fetch('/api/units/', {
+            headers: authManager.getAuthHeaders()
+        });
+        
+        if (response.ok) {
+            const units = await response.json();
+            renderUnits(units);
+        } else {
+            grid.innerHTML = '<p class="text-center text-danger">Failed to load units.</p>';
+        }
+    } catch (error) {
+        console.error('Error loading units:', error);
+        grid.innerHTML = '<p class="text-center text-danger">Network error. Please try again.</p>';
+    }
+}
+
+function renderUnits(units) {
+    const grid = document.getElementById('unitsGrid');
+    
+    if (!units || units.length === 0) {
+        grid.innerHTML = '<p class="text-center text-muted">No units found.</p>';
+        return;
+    }
+    
+    let html = '';
+    units.forEach(unit => {
+        html += `
+            <div class="unit-card">
+                <div class="unit-header">
+                    <span class="unit-code">${unit.code}</span>
+                    <span class="unit-type">${unit.unit_type}</span>
+                </div>
+                <h5 class="mb-2">${unit.name}</h5>
+                <div class="unit-details">
+                    <div class="detail-row">
+                        <span class="text-muted">Course:</span>
+                        <strong>${unit.course_name || 'N/A'}</strong>
+                    </div>
+                    <div class="detail-row">
+                        <span class="text-muted">Credit Hours:</span>
+                        <strong>${unit.credit_hours}</strong>
+                    </div>
+                    <div class="detail-row">
+                        <span class="text-muted">Weekly Hours:</span>
+                        <strong>${unit.weekly_hours}</strong>
+                    </div>
+                    <div class="detail-row">
+                        <span class="text-muted">Year/Semester:</span>
+                        <strong>Year ${unit.year_of_study}, Sem ${unit.semester}</strong>
+                    </div>
+                </div>
+                <div class="unit-actions">
+                    <button class="btn btn-sm btn-outline-primary" onclick="editUnit('${unit.id}')">Edit</button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteUnit('${unit.id}')">Delete</button>
+                </div>
+            </div>
+        `;
+    });
+    
+    grid.innerHTML = html;
+}
+
+async function loadCourses() {
+    const select = document.querySelector('select[name="course"]');
+    if (!select) return;
+    
+    try {
+        const response = await fetch('/api/courses/', {
+            headers: authManager.getAuthHeaders()
+        });
+        if (response.ok) {
+            const courses = await response.json();
+            select.innerHTML = '<option value="">Select Course</option>';
+            courses.forEach(course => {
+                const option = document.createElement('option');
+                option.value = course.id;
+                option.textContent = `${course.code} - ${course.name}`;
+                select.appendChild(option);
+            });
+        }
+    } catch (error) {
+        console.error('Error loading courses:', error);
+    }
+}
+
+function showAddUnitModal() {
+    const modal = document.getElementById('addUnitModal');
+    if (modal) {
+        modal.style.display = 'block';
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function closeModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+}
+
+function saveUnit() {
+    const form = document.getElementById('addUnitForm');
+    if (!validateForm(form)) return;
+
+    const formData = new FormData(form);
+    const data = Object.fromEntries(formData.entries());
+
+    fetch('/api/units/', {
+        method: 'POST',
+        headers: authManager.getAuthHeaders(),
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            showToast('Unit added successfully', 'success');
+            closeModal('addUnitModal');
+            form.reset();
+            loadUnits();
+        } else {
+            showToast(result.error || 'Failed to add unit', 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error saving unit:', error);
+        showToast('Network error', 'danger');
+    });
+}
+
+function editUnit(id) {
+    showToast('Edit functionality coming soon', 'info');
+}
+
+function deleteUnit(id) {
+    if (!confirm('Are you sure you want to delete this unit?')) return;
+    
+    fetch(`/api/units/${id}/`, {
+        method: 'DELETE',
+        headers: authManager.getAuthHeaders()
+    })
+    .then(response => {
+        if (response.ok) {
+            showToast('Unit deleted', 'success');
+            loadUnits();
+        } else {
+            showToast('Failed to delete unit', 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error deleting unit:', error);
+        showToast('Network error', 'danger');
+    });
+}
+</script>
+{% endblock %}

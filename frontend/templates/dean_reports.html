@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dean · Reports · UniSched AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .report-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        transition: transform 0.2s, box-shadow 0.2s;
+        cursor: pointer;
+    }
+    .report-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    .report-icon {
+        font-size: 2rem;
+        margin-bottom: 1rem;
+        color: var(--primary);
+    }
+    .report-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+    .report-description {
+        font-size: 0.9rem;
+        color: #6c757d;
+    }
+    .report-actions {
+        margin-top: 1rem;
+        display: flex;
+        gap: 0.5rem;
+    }
+    @media (max-width: 768px) {
+        .report-card {
+            padding: 1rem;
+        }
+        .report-icon {
+            font-size: 1.5rem;
+        }
+        .report-title {
+            font-size: 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="page-header">
+        <h2 class="page-title">Reports & Analytics</h2>
+        <p class="text-muted">View and export reports for your school</p>
+    </div>
+
+    <div class="row" id="reportsGrid">
+        <div class="col-12 text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading reports...</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        loadReports();
+    });
+
+    async function loadReports() {
+        const container = document.getElementById('reportsGrid');
+        try {
+            // Fetch report data (if endpoint exists, otherwise use mock)
+            let reports = [];
+            try {
+                const response = await authManager.authenticatedFetch('/api/deans/reports/');
+                if (response.ok) {
+                    reports = await response.json();
+                } else {
+                    throw new Error('Endpoint not ready');
+                }
+            } catch (e) {
+                // Use mock data if endpoint not implemented
+                reports = getMockReports();
+            }
+
+            if (!reports.length) {
+                container.innerHTML = '<div class="col-12 text-center text-muted py-5">No reports available at the moment.</div>';
+                return;
+            }
+
+            let html = '';
+            reports.forEach(report => {
+                html += `
+                    <div class="col-md-6 col-lg-4">
+                        <div class="report-card" onclick="generateReport('${report.id}')">
+                            <div class="report-icon">
+                                <i class="${report.icon}"></i>
+                            </div>
+                            <div class="report-title">${escapeHtml(report.title)}</div>
+                            <div class="report-description">${escapeHtml(report.description)}</div>
+                            <div class="report-actions">
+                                <button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); generateReport('${report.id}')">Generate</button>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="event.stopPropagation(); downloadReport('${report.id}')">Download</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        } catch (error) {
+            console.error('Error loading reports:', error);
+            container.innerHTML = '<div class="col-12 text-center text-danger">Failed to load reports. Please try again later.</div>';
+        }
+    }
+
+    function getMockReports() {
+        return [
+            {
+                id: 'attendance',
+                title: 'Attendance Summary',
+                description: 'View attendance rates across all departments',
+                icon: 'fas fa-calendar-check'
+            },
+            {
+                id: 'timetable',
+                title: 'Timetable Utilization',
+                description: 'Analyze room usage and schedule efficiency',
+                icon: 'fas fa-calendar-alt'
+            },
+            {
+                id: 'workload',
+                title: 'Lecturer Workload',
+                description: 'Overview of teaching hours per department',
+                icon: 'fas fa-chalkboard-teacher'
+            },
+            {
+                id: 'student_enrollment',
+                title: 'Student Enrollment',
+                description: 'Enrollment trends by course and year',
+                icon: 'fas fa-users'
+            }
+        ];
+    }
+
+    function generateReport(reportId) {
+        window.showToast(`Generating ${reportId} report...`, 'info');
+        // In a real implementation, you'd call an API endpoint to generate the report
+        setTimeout(() => {
+            window.showToast(`${reportId} report generated successfully`, 'success');
+        }, 1500);
+    }
+
+    function downloadReport(reportId) {
+        window.showToast(`Downloading ${reportId} report...`, 'info');
+        // In a real implementation, you'd initiate a file download
+        setTimeout(() => {
+            window.showToast(`${reportId} report downloaded`, 'success');
+        }, 1000);
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+</script>
+{% endblock %}

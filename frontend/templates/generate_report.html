@@ -1,0 +1,480 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Generate Report · UniSched AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .report-container {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        margin-bottom: 2rem;
+    }
+    .report-header {
+        margin-bottom: 1.5rem;
+        border-bottom: 1px solid #e9ecef;
+        padding-bottom: 1rem;
+    }
+    .report-header h2 {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 600;
+    }
+    .filter-bar {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: flex-end;
+    }
+    .filter-group {
+        flex: 1;
+        min-width: 150px;
+    }
+    .filter-group label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 500;
+        margin-bottom: 0.25rem;
+        color: #495057;
+    }
+    .filter-group select, .filter-group input {
+        width: 100%;
+        padding: 0.5rem;
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+        font-size: 0.9rem;
+    }
+    .btn-generate {
+        background: #4361ee;
+        color: white;
+        border: none;
+        padding: 0.5rem 1.5rem;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    .btn-generate:hover {
+        background: #3a56d4;
+    }
+    .report-content {
+        margin-top: 1.5rem;
+    }
+    .chart-container {
+        background: white;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .summary-cards {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.5rem;
+    }
+    .summary-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1rem;
+        flex: 1;
+        min-width: 150px;
+        text-align: center;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .summary-card h3 {
+        font-size: 2rem;
+        margin: 0;
+        color: #4361ee;
+    }
+    .summary-card p {
+        margin: 0;
+        color: #6c757d;
+        font-size: 0.9rem;
+    }
+    .table-responsive {
+        overflow-x: auto;
+    }
+    .badge-up { color: #28a745; background: #e6f4ea; }
+    .badge-down { color: #dc3545; background: #fee; }
+    .loading {
+        text-align: center;
+        padding: 2rem;
+    }
+    .export-buttons {
+        display: flex;
+        gap: 0.5rem;
+        justify-content: flex-end;
+        margin-bottom: 1rem;
+    }
+    .btn-export {
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        padding: 0.3rem 0.8rem;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.8rem;
+        transition: all 0.2s;
+    }
+    .btn-export:hover {
+        background: #e9ecef;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="report-container">
+    <div class="report-header">
+        <h2>Generate Report</h2>
+        <p class="text-muted">Select report type and parameters to view analytics</p>
+    </div>
+
+    <div class="filter-bar">
+        <div class="filter-group">
+            <label for="reportType">Report Type</label>
+            <select id="reportType">
+                <option value="summary">Summary Overview</option>
+                <option value="occupancy">Venue Occupancy</option>
+                <option value="workload">Lecturer Workload</option>
+                <option value="unit-types">Unit Types Breakdown</option>
+                <option value="top-venues">Top Venues</option>
+                <option value="conflicts">Schedule Conflicts</option>
+            </select>
+        </div>
+        <div class="filter-group" id="semesterGroup" style="display: none;">
+            <label for="semester">Semester</label>
+            <select id="semester">
+                <option value="">All</option>
+                <option value="1">Semester 1</option>
+                <option value="2">Semester 2</option>
+                <option value="3">Semester 3</option>
+            </select>
+        </div>
+        <div class="filter-group" id="departmentGroup" style="display: none;">
+            <label for="department">Department</label>
+            <select id="department">
+                <option value="">All Departments</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <button class="btn-generate" id="generateBtn">Generate Report</button>
+        </div>
+    </div>
+
+    <div class="report-content" id="reportContent">
+        <!-- Dynamic content will be loaded here -->
+        <div class="loading">Select a report type and click Generate.</div>
+    </div>
+</div>
+
+<!-- Class Details Modal (reused from base) -->
+<div class="modal" id="classDetailsModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Class Details</h3>
+            <button type="button" class="close-modal" onclick="closeModal('classDetailsModal')">&times;</button>
+        </div>
+        <div class="modal-body" id="classDetailsContent"></div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('classDetailsModal')">Close</button>
+        </div>
+    </div>
+    <div class="modal-overlay" onclick="closeModal('classDetailsModal')"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Helper functions
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function showToast(message, type = 'info') {
+        if (typeof window.showToast === 'function') {
+            window.showToast(message, type);
+        } else {
+            alert(`[${type}] ${message}`);
+        }
+    }
+
+    function closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+    }
+
+    // Fetch departments for filter
+    async function loadDepartments() {
+        try {
+            const response = await authManager.authenticatedFetch('/api/departments/');
+            const data = await response.json();
+            const departments = data.results || data;
+            const select = document.getElementById('department');
+            select.innerHTML = '<option value="">All Departments</option>';
+            departments.forEach(dept => {
+                select.innerHTML += `<option value="${dept.id}">${escapeHtml(dept.name)}</option>`;
+            });
+        } catch (error) {
+            console.error('Failed to load departments', error);
+        }
+    }
+
+    // Show/hide filters based on report type
+    function updateFilters() {
+        const type = document.getElementById('reportType').value;
+        const semesterGroup = document.getElementById('semesterGroup');
+        const departmentGroup = document.getElementById('departmentGroup');
+        if (type === 'summary' || type === 'occupancy' || type === 'workload' || type === 'conflicts') {
+            semesterGroup.style.display = 'block';
+        } else {
+            semesterGroup.style.display = 'none';
+        }
+        if (type === 'workload') {
+            departmentGroup.style.display = 'block';
+        } else {
+            departmentGroup.style.display = 'none';
+        }
+    }
+
+    // Fetch and render report
+    async function generateReport() {
+        const type = document.getElementById('reportType').value;
+        const semester = document.getElementById('semester').value;
+        const department = document.getElementById('department').value;
+        const container = document.getElementById('reportContent');
+        container.innerHTML = '<div class="loading">Loading report...</div>';
+
+        try {
+            let url = '';
+            let data = null;
+            switch (type) {
+                case 'summary':
+                    url = '/api/reports/summary/';
+                    break;
+                case 'occupancy':
+                    url = '/api/reports/occupancy/';
+                    break;
+                case 'workload':
+                    url = `/api/reports/workload/?department=${department}`;
+                    break;
+                case 'unit-types':
+                    url = '/api/reports/unit-types/';
+                    break;
+                case 'top-venues':
+                    url = `/api/reports/top-venues/?semester=${semester}`;
+                    break;
+                case 'conflicts':
+                    url = `/api/reports/conflicts/?semester=${semester}`;
+                    break;
+                default:
+                    container.innerHTML = '<div class="empty-state">Invalid report type</div>';
+                    return;
+            }
+            const response = await authManager.authenticatedFetch(url);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            data = await response.json();
+
+            renderReport(type, data, container);
+        } catch (error) {
+            console.error(error);
+            container.innerHTML = `<div class="alert alert-danger">Failed to load report: ${error.message}</div>`;
+            showToast('Failed to load report', 'danger');
+        }
+    }
+
+    function renderReport(type, data, container) {
+        switch (type) {
+            case 'summary':
+                renderSummary(data, container);
+                break;
+            case 'occupancy':
+                renderOccupancy(data, container);
+                break;
+            case 'workload':
+                renderWorkload(data, container);
+                break;
+            case 'unit-types':
+                renderUnitTypes(data, container);
+                break;
+            case 'top-venues':
+                renderTopVenues(data, container);
+                break;
+            case 'conflicts':
+                renderConflicts(data, container);
+                break;
+            default:
+                container.innerHTML = '<div class="empty-state">Report rendering not implemented</div>';
+        }
+    }
+
+    function renderSummary(data, container) {
+        const { total_units, total_lecturers, total_students, total_venues, avg_occupancy } = data;
+        let html = `
+            <div class="summary-cards">
+                <div class="summary-card"><h3>${total_units || 0}</h3><p>Units</p></div>
+                <div class="summary-card"><h3>${total_lecturers || 0}</h3><p>Lecturers</p></div>
+                <div class="summary-card"><h3>${total_students || 0}</h3><p>Students</p></div>
+                <div class="summary-card"><h3>${total_venues || 0}</h3><p>Venues</p></div>
+                <div class="summary-card"><h3>${avg_occupancy || 0}%</h3><p>Avg. Occupancy</p></div>
+            </div>
+        `;
+        container.innerHTML = html;
+    }
+
+    function renderOccupancy(data, container) {
+        const { labels, values } = data;
+        const canvasId = 'occupancyChart';
+        let html = `
+            <div class="chart-container">
+                <canvas id="${canvasId}" width="400" height="200"></canvas>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead><tr><th>Day</th><th>Occupancy (%)</th></tr></thead>
+                    <tbody>
+                        ${labels.map((l, i) => `<tr><td>${escapeHtml(l)}</td><td>${values[i]}%</td></tr>`).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+        container.innerHTML = html;
+        new Chart(document.getElementById(canvasId), {
+            type: 'bar',
+            data: { labels, datasets: [{ label: 'Occupancy (%)', data: values, backgroundColor: '#4361ee' }] },
+            options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }
+        });
+    }
+
+    function renderWorkload(data, container) {
+        const { labels, values } = data;
+        const canvasId = 'workloadChart';
+        let html = `
+            <div class="chart-container">
+                <canvas id="${canvasId}" width="400" height="200"></canvas>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead><tr><th>Category</th><th>Count</th></tr></thead>
+                    <tbody>
+                        ${labels.map((l, i) => `<tr><td>${escapeHtml(l)}</td><td>${values[i]}</td></tr>`).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+        container.innerHTML = html;
+        new Chart(document.getElementById(canvasId), {
+            type: 'pie',
+            data: { labels, datasets: [{ data: values, backgroundColor: ['#28a745', '#4361ee', '#dc3545'] }] },
+            options: { responsive: true }
+        });
+    }
+
+    function renderUnitTypes(data, container) {
+        const { labels, values } = data;
+        const canvasId = 'unitTypesChart';
+        let html = `
+            <div class="chart-container">
+                <canvas id="${canvasId}" width="400" height="200"></canvas>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead><tr><th>Type</th><th>Count</th></tr></thead>
+                    <tbody>
+                        ${labels.map((l, i) => `<tr><td>${escapeHtml(l)}</td><td>${values[i]}</td></tr>`).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+        container.innerHTML = html;
+        new Chart(document.getElementById(canvasId), {
+            type: 'doughnut',
+            data: { labels, datasets: [{ data: values, backgroundColor: ['#4361ee', '#3a86ff', '#4895ef'] }] },
+            options: { responsive: true }
+        });
+    }
+
+    function renderTopVenues(data, container) {
+        // data is an array of venue objects
+        if (!data.length) {
+            container.innerHTML = '<div class="empty-state">No venue data available</div>';
+            return;
+        }
+        let html = `
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr><th>Venue</th><th>Type</th><th>Capacity</th><th>Bookings</th><th>Utilization</th><th>Trend</th></tr>
+                    </thead>
+                    <tbody>
+                        ${data.map(v => `
+                            <tr>
+                                <td>${escapeHtml(v.name)}</td>
+                                <td>${escapeHtml(v.type)}</td>
+                                <td>${v.capacity}</td>
+                                <td>${v.bookings}</td>
+                                <td>${v.utilization}%</td>
+                                <td>${v.trend > 0 ? '<span class="badge-up">▲</span>' : v.trend < 0 ? '<span class="badge-down">▼</span>' : '—'}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+        container.innerHTML = html;
+    }
+
+    function renderConflicts(data, container) {
+        const { labels, values } = data;
+        const canvasId = 'conflictsChart';
+        let html = `
+            <div class="chart-container">
+                <canvas id="${canvasId}" width="400" height="200"></canvas>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead><tr><th>Day</th><th>Conflicts</th></tr></thead>
+                    <tbody>
+                        ${labels.map((l, i) => `<tr><td>${escapeHtml(l)}</td><td>${values[i]}</td></tr>`).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+        container.innerHTML = html;
+        new Chart(document.getElementById(canvasId), {
+            type: 'line',
+            data: { labels, datasets: [{ label: 'Conflicts', data: values, borderColor: '#dc3545', fill: false }] },
+            options: { responsive: true }
+        });
+    }
+
+    // Export functions (placeholders)
+    function exportPDF() {
+        showToast('PDF export will be available soon', 'info');
+    }
+    function exportExcel() {
+        showToast('Excel export will be available soon', 'info');
+    }
+
+    // Event listeners
+    document.getElementById('reportType').addEventListener('change', updateFilters);
+    document.getElementById('generateBtn').addEventListener('click', generateReport);
+
+    // Initial load
+    document.addEventListener('DOMContentLoaded', () => {
+        loadDepartments();
+        updateFilters();
+    });
+</script>
+{% endblock %}

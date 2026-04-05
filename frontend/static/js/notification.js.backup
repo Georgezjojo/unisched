@@ -1,0 +1,705 @@
+// Notification System JavaScript
+class NotificationManager {
+    constructor() {
+        this.notifications = [];
+        this.unreadCount = 0;
+        this.pollingInterval = null;
+        this.notificationDropdown = null;
+        this.notificationBell = null;
+    }
+    
+    // Initialize notification system
+    initialize() {
+        this.loadNotifications();
+        this.startPolling();
+        this.setupNotificationListeners();
+    }
+    
+    // Load notifications from API
+    async loadNotifications() {
+        try {
+            // Check if authManager exists and user is authenticated
+            if (typeof authManager === 'undefined' || !authManager.isAuthenticated()) {
+                return;
+            }
+            
+            const response = await authManager.authenticatedFetch('/api/notifications/');
+            if (!response || !response.ok) throw new Error('Failed to load notifications');
+            
+            const data = await response.json();
+            this.notifications = data.notifications || [];
+            this.unreadCount = data.unread_count || 0;
+            
+            this.updateNotificationUI();
+            this.updateNotificationBadge();
+        } catch (error) {
+            console.error('Error loading notifications:', error);
+        }
+    }
+    
+    // Start polling for new notifications
+    startPolling() {
+        // Clear existing interval
+        if (this.pollingInterval) {
+            clearInterval(this.pollingInterval);
+        }
+        
+        // Poll every 30 seconds
+        this.pollingInterval = setInterval(() => {
+            this.checkForNewNotifications();
+        }, 30000);
+    }
+    
+    // Check for new notifications
+    async checkForNewNotifications() {
+        try {
+            if (typeof authManager === 'undefined' || !authManager.isAuthenticated()) {
+                return;
+            }
+            
+            const response = await authManager.authenticatedFetch('/api/notifications/check-new/');
+            if (!response || !response.ok) throw new Error('Failed to check notifications');
+            
+            const data = await response.json();
+            
+            if (data.has_new) {
+                this.loadNotifications();
+                
+                // Show notification toast if on a different page
+                if (!window.location.pathname.includes('notifications')) {
+                    this.showNewNotificationToast();
+                }
+            }
+        } catch (error) {
+            console.error('Error checking notifications:', error);
+        }
+    }
+    
+    // Mark notification as read
+    async markAsRead(notificationId) {
+        try {
+            if (typeof authManager === 'undefined' || !authManager.isAuthenticated()) {
+                return;
+            }
+            
+            const response = await authManager.authenticatedFetch(`/api/notifications/${notificationId}/mark-read/`, {
+                method: 'POST'
+            });
+            
+            if (response && response.ok) {
+                // Update local state
+                const notification = this.notifications.find(n => n.id === notificationId);
+                if (notification) {
+                    notification.read = true;
+                    this.unreadCount = Math.max(0, this.unreadCount - 1);
+                    this.updateNotificationBadge();
+                    
+                    // Update UI if on notifications page
+                    this.updateNotificationsPage();
+                }
+            }
+        } catch (error) {
+            console.error('Error marking notification as read:', error);
+        }
+    }
+    
+    // Mark all notifications as read
+    async markAllAsRead() {
+        try {
+            if (typeof authManager === 'undefined' || !authManager.isAuthenticated()) {
+                return;
+            }
+            
+            const response = await authManager.authenticatedFetch('/api/notifications/mark-all-read/', {
+                method: 'POST'
+            });
+            
+            if (response && response.ok) {
+                // Update local state
+                this.notifications.forEach(notification => {
+                    notification.read = true;
+                });
+                this.unreadCount = 0;
+                this.updateNotificationBadge();
+                this.updateNotificationUI();
+                
+                // Show success message if showToast exists
+                if (typeof showToast === 'function') {
+                    showToast('All notifications marked as read', 'success');
+                }
+            }
+        } catch (error) {
+            console.error('Error marking all notifications as read:', error);
+        }
+    }
+    
+    // Delete notification
+    async deleteNotification(notificationId) {
+        if (!confirm('Are you sure you want to delete this notification?')) {
+            return;
+        }
+        
+        try {
+            if (typeof authManager === 'undefined' || !authManager.isAuthenticated()) {
+                return;
+            }
+            
+            const response = await authManager.authenticatedFetch(`/api/notifications/${notificationId}/`, {
+                method: 'DELETE'
+            });
+            
+            if (response && response.ok) {
+                // Check if notification was unread before removing
+                const notification = this.notifications.find(n => n.id === notificationId);
+                const wasUnread = notification && !notification.read;
+                
+                // Remove from local state
+                this.notifications = this.notifications.filter(n => n.id !== notificationId);
+                
+                // Update unread count if notification was unread
+                if (wasUnread) {
+                    this.unreadCount = Math.max(0, this.unreadCount - 1);
+                    this.updateNotificationBadge();
+                }
+                
+                this.updateNotificationUI();
+                
+                // Show success message
+                if (typeof showToast === 'function') {
+                    showToast('Notification deleted', 'success');
+                }
+            }
+        } catch (error) {
+            console.error('Error deleting notification:', error);
+            if (typeof showToast === 'function') {
+                showToast('Failed to delete notification', 'danger');
+            }
+        }
+    }
+    
+    // Setup notification listeners
+    setupNotificationListeners() {
+        // Store references
+        this.notificationBell = document.querySelector('.notification-bell');
+        this.notificationDropdown = document.querySelector('.notification-dropdown');
+        
+        // Notification dropdown toggle
+        if (this.notificationBell && this.notificationDropdown) {
+            this.notificationBell.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.notificationDropdown.classList.toggle('active');
+                
+                // Load notifications when dropdown opens
+                if (this.notificationDropdown.classList.contains('active')) {
+                    this.loadNotifications();
+                }
+            });
+            
+            // Close when clicking outside
+            document.addEventListener('click', (e) => {
+                if (this.notificationDropdown && 
+                    !this.notificationDropdown.contains(e.target) && 
+                    this.notificationBell && 
+                    !this.notificationBell.contains(e.target)) {
+                    this.notificationDropdown.classList.remove('active');
+                }
+            });
+        }
+        
+        // Mark all as read button
+        const markAllReadBtn = document.getElementById('markAllReadBtn');
+        if (markAllReadBtn) {
+            markAllReadBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.markAllAsRead();
+            });
+        }
+        
+        // Clear all button
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        if (clearAllBtn) {
+            clearAllBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.clearAllNotifications();
+            });
+        }
+        
+        // Notification preferences button
+        const notificationPrefsBtn = document.getElementById('notificationPrefsBtn');
+        if (notificationPrefsBtn) {
+            notificationPrefsBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                window.location.href = '/notifications/settings/';
+            });
+        }
+    }
+    
+    // Clear all notifications
+    async clearAllNotifications() {
+        if (!confirm('Are you sure you want to clear all notifications?')) {
+            return;
+        }
+        
+        try {
+            if (typeof authManager === 'undefined' || !authManager.isAuthenticated()) {
+                return;
+            }
+            
+            const response = await authManager.authenticatedFetch('/api/notifications/clear-all/', {
+                method: 'POST'
+            });
+            
+            if (response && response.ok) {
+                this.notifications = [];
+                this.unreadCount = 0;
+                this.updateNotificationBadge();
+                this.updateNotificationUI();
+                
+                if (typeof showToast === 'function') {
+                    showToast('All notifications cleared', 'success');
+                }
+            }
+        } catch (error) {
+            console.error('Error clearing notifications:', error);
+            if (typeof showToast === 'function') {
+                showToast('Failed to clear notifications', 'danger');
+            }
+        }
+    }
+    
+    // Update notification UI
+    updateNotificationUI() {
+        // Update dropdown notifications
+        this.updateNotificationDropdown();
+        
+        // Update notifications page if active
+        this.updateNotificationsPage();
+    }
+    
+    // Update notification dropdown
+    updateNotificationDropdown() {
+        const dropdownContent = document.querySelector('.notification-dropdown .dropdown-content');
+        if (!dropdownContent) return;
+        
+        // Clear existing content
+        dropdownContent.innerHTML = '';
+        
+        if (this.notifications.length === 0) {
+            dropdownContent.innerHTML = `
+                <div class="notification-empty">
+                    <div class="empty-icon">🔔</div>
+                    <p>No notifications</p>
+                </div>
+            `;
+            return;
+        }
+        
+        // Add recent notifications (max 5)
+        const recentNotifications = this.notifications.slice(0, 5);
+        
+        recentNotifications.forEach(notification => {
+            const notificationElement = this.createNotificationElement(notification, true);
+            dropdownContent.appendChild(notificationElement);
+        });
+        
+        // Add view all link
+        if (this.notifications.length > 5) {
+            const viewAllLink = document.createElement('a');
+            viewAllLink.href = '/notifications/';
+            viewAllLink.className = 'dropdown-footer';
+            viewAllLink.textContent = `View all ${this.notifications.length} notifications →`;
+            dropdownContent.appendChild(viewAllLink);
+        }
+    }
+    
+    // Update notifications page
+    updateNotificationsPage() {
+        const notificationsContainer = document.getElementById('notificationsContainer');
+        if (!notificationsContainer) return;
+        
+        // Clear existing content
+        notificationsContainer.innerHTML = '';
+        
+        if (this.notifications.length === 0) {
+            notificationsContainer.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">🔔</div>
+                    <h3>No notifications yet</h3>
+                    <p>You'll see important updates here</p>
+                </div>
+            `;
+            return;
+        }
+        
+        // Group notifications by date
+        const groupedNotifications = this.groupNotificationsByDate(this.notifications);
+        
+        // Sort dates in descending order (newest first)
+        const sortedDates = Object.keys(groupedNotifications).sort((a, b) => {
+            return new Date(b) - new Date(a);
+        });
+        
+        sortedDates.forEach(date => {
+            // Add date header
+            const dateHeader = document.createElement('div');
+            dateHeader.className = 'notification-date-header';
+            dateHeader.textContent = this.formatDateHeader(date);
+            notificationsContainer.appendChild(dateHeader);
+            
+            // Add notifications for this date
+            groupedNotifications[date].forEach(notification => {
+                const notificationElement = this.createNotificationElement(notification, false);
+                notificationsContainer.appendChild(notificationElement);
+            });
+        });
+    }
+    
+    // Create notification element
+    createNotificationElement(notification, isDropdown) {
+        const element = document.createElement('div');
+        element.className = `notification-item ${notification.read ? '' : 'unread'}`;
+        element.dataset.notificationId = notification.id;
+        
+        if (isDropdown) {
+            element.innerHTML = `
+                <div class="notification-icon">${this.getNotificationIcon(notification.type)}</div>
+                <div class="notification-content">
+                    <div class="notification-title">${this.escapeHtml(notification.title)}</div>
+                    <div class="notification-message">${this.escapeHtml(notification.message.substring(0, 60))}${notification.message.length > 60 ? '...' : ''}</div>
+                    <div class="notification-time">${this.formatRelativeTime(notification.created_at)}</div>
+                </div>
+            `;
+            
+            element.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.handleNotificationClick(notification);
+                if (this.notificationDropdown) {
+                    this.notificationDropdown.classList.remove('active');
+                }
+            });
+        } else {
+            element.innerHTML = `
+                <div class="notification-icon">${this.getNotificationIcon(notification.type)}</div>
+                <div class="notification-content">
+                    <div class="notification-header">
+                        <div class="notification-title">${this.escapeHtml(notification.title)}</div>
+                        <div class="notification-time">${this.formatAbsoluteTime(notification.created_at)}</div>
+                    </div>
+                    <div class="notification-message">${this.escapeHtml(notification.message)}</div>
+                    <div class="notification-actions">
+                        <button class="btn btn-sm ${notification.read ? 'btn-secondary' : 'btn-primary'} mark-read-btn">
+                            ${notification.read ? 'Mark as unread' : 'Mark as read'}
+                        </button>
+                        <button class="btn btn-sm btn-danger delete-btn">
+                            Delete
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            // Add event listeners for buttons
+            const markReadBtn = element.querySelector('.mark-read-btn');
+            const deleteBtn = element.querySelector('.delete-btn');
+            
+            markReadBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                if (notification.read) {
+                    this.markAsUnread(notification.id);
+                } else {
+                    this.markAsRead(notification.id);
+                }
+            });
+            
+            deleteBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                this.deleteNotification(notification.id);
+            });
+            
+            element.addEventListener('click', (e) => {
+                if (!e.target.closest('.notification-actions')) {
+                    this.handleNotificationClick(notification);
+                }
+            });
+        }
+        
+        return element;
+    }
+    
+    // Escape HTML to prevent XSS
+    escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    // Handle notification click
+    handleNotificationClick(notification) {
+        // Mark as read if unread
+        if (!notification.read) {
+            this.markAsRead(notification.id);
+        }
+        
+        // Handle notification action
+        if (notification.action_url) {
+            window.location.href = notification.action_url;
+        } else {
+            // Show notification details modal
+            this.showNotificationDetails(notification);
+        }
+    }
+    
+    // Show notification details modal
+    showNotificationDetails(notification) {
+        const modal = document.getElementById('notificationDetailsModal');
+        if (!modal) return;
+        
+        const title = modal.querySelector('.modal-title');
+        const message = modal.querySelector('.notification-details-message');
+        const time = modal.querySelector('.notification-details-time');
+        const type = modal.querySelector('.notification-details-type');
+        
+        if (title) title.textContent = this.escapeHtml(notification.title);
+        if (message) message.textContent = this.escapeHtml(notification.message);
+        if (time) time.textContent = `Sent: ${this.formatAbsoluteTime(notification.created_at)}`;
+        if (type) type.textContent = `Type: ${notification.type.replace('_', ' ')}`;
+        
+        modal.style.display = 'block';
+        document.body.style.overflow = 'hidden';
+        
+        // Setup close button
+        const closeBtn = modal.querySelector('.close-modal');
+        if (closeBtn) {
+            closeBtn.onclick = () => {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            };
+        }
+        
+        // Close when clicking overlay
+        const overlay = modal.querySelector('.modal-overlay');
+        if (overlay) {
+            overlay.onclick = () => {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            };
+        }
+    }
+    
+    // Update notification badge
+    updateNotificationBadge() {
+        // Update badge in sidebar
+        const badge = document.querySelector('.badge-notification');
+        if (badge) {
+            if (this.unreadCount > 0) {
+                badge.textContent = this.unreadCount > 9 ? '9+' : this.unreadCount;
+                badge.style.display = 'inline-block';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+        
+        // Update badge in notification bell
+        const countBadge = document.querySelector('.notification-count');
+        if (countBadge) {
+            if (this.unreadCount > 0) {
+                countBadge.textContent = this.unreadCount > 9 ? '9+' : this.unreadCount;
+                countBadge.style.display = 'inline-block';
+            } else {
+                countBadge.style.display = 'none';
+            }
+        }
+    }
+    
+    // Show new notification toast
+    showNewNotificationToast() {
+        if (this.notifications.length > 0) {
+            const latestNotification = this.notifications[0];
+            if (typeof showToast === 'function') {
+                showToast({
+                    title: 'New Notification',
+                    message: latestNotification.title,
+                    type: 'info'
+                });
+            }
+        }
+    }
+    
+    // Utility methods
+    getNotificationIcon(type) {
+        const icons = {
+            'class_reminder': '⏰',
+            'venue_change': '📍',
+            'timetable_update': '📅',
+            'system_alert': '⚠️',
+            'morning_reminder': '☀️',
+            'venue_conflict': '⚠️',
+            'message': '✉️',
+            'success': '✅',
+            'warning': '⚠️',
+            'error': '❌'
+        };
+        
+        return icons[type] || '🔔';
+    }
+    
+    formatRelativeTime(timestamp) {
+        const date = new Date(timestamp);
+        const now = new Date();
+        const diff = now - date;
+        
+        if (diff < 60000) return 'Just now';
+        if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+        if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+        if (diff < 604800000) return `${Math.floor(diff / 86400000)}d ago`;
+        return date.toLocaleDateString();
+    }
+    
+    formatAbsoluteTime(timestamp) {
+        const date = new Date(timestamp);
+        return date.toLocaleString('en-US', {
+            weekday: 'short',
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    }
+    
+    formatDateHeader(dateString) {
+        const date = new Date(dateString);
+        const today = new Date();
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        
+        if (date.toDateString() === today.toDateString()) {
+            return 'Today';
+        } else if (date.toDateString() === yesterday.toDateString()) {
+            return 'Yesterday';
+        } else {
+            return date.toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+    }
+    
+    groupNotificationsByDate(notifications) {
+        const grouped = {};
+        
+        notifications.forEach(notification => {
+            const date = new Date(notification.created_at).toDateString();
+            if (!grouped[date]) {
+                grouped[date] = [];
+            }
+            grouped[date].push(notification);
+        });
+        
+        return grouped;
+    }
+    
+    // Mark as unread (for notifications page)
+    async markAsUnread(notificationId) {
+        try {
+            if (typeof authManager === 'undefined' || !authManager.isAuthenticated()) {
+                return;
+            }
+            
+            const response = await authManager.authenticatedFetch(`/api/notifications/${notificationId}/mark-unread/`, {
+                method: 'POST'
+            });
+            
+            if (response && response.ok) {
+                const notification = this.notifications.find(n => n.id === notificationId);
+                if (notification) {
+                    notification.read = false;
+                    this.unreadCount++;
+                    this.updateNotificationBadge();
+                    this.updateNotificationsPage();
+                }
+            }
+        } catch (error) {
+            console.error('Error marking notification as unread:', error);
+        }
+    }
+}
+
+// Initialize notification manager
+let notificationManager = null;
+
+// Only initialize if authManager exists and user is authenticated
+document.addEventListener('DOMContentLoaded', function() {
+    // Check if authManager exists
+    if (typeof authManager !== 'undefined') {
+        // Wait a bit for authManager to be fully initialized
+        setTimeout(() => {
+            if (authManager.isAuthenticated && authManager.isAuthenticated()) {
+                notificationManager = new NotificationManager();
+                notificationManager.initialize();
+            }
+        }, 500);
+    }
+});
+
+// WebSocket for real-time notifications (if implemented)
+function setupNotificationWebSocket() {
+    // Check if WebSocket is supported and user is authenticated
+    if (!window.WebSocket || typeof authManager === 'undefined' || !authManager.isAuthenticated()) {
+        return;
+    }
+    
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${wsProtocol}//${window.location.host}/ws/notifications/`;
+    
+    try {
+        const socket = new WebSocket(wsUrl);
+        
+        socket.onopen = function() {
+            console.log('WebSocket connection established');
+        };
+        
+        socket.onmessage = function(event) {
+            try {
+                const data = JSON.parse(event.data);
+                if (data.type === 'new_notification') {
+                    if (notificationManager) {
+                        notificationManager.loadNotifications();
+                        notificationManager.showNewNotificationToast();
+                    }
+                }
+            } catch (e) {
+                console.error('Error parsing WebSocket message:', e);
+            }
+        };
+        
+        socket.onclose = function() {
+            console.log('WebSocket connection closed');
+            // Attempt to reconnect after 5 seconds
+            setTimeout(setupNotificationWebSocket, 5000);
+        };
+        
+        socket.onerror = function(error) {
+            console.error('WebSocket error:', error);
+        };
+    } catch (error) {
+        console.error('WebSocket setup failed:', error);
+    }
+}
+
+// Initialize WebSocket when page loads
+if (window.WebSocket) {
+    document.addEventListener('DOMContentLoaded', function() {
+        // Wait a bit for auth to be ready
+        setTimeout(setupNotificationWebSocket, 1000);
+    });
+}
+
+// Export for use in other modules
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { NotificationManager };
+}

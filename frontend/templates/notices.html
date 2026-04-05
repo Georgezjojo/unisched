@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Notices · UniSched AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .notices-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 2rem;
+    }
+    .notice-card {
+        background: white;
+        border-radius: 1rem;
+        box-shadow: var(--shadow);
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        border-left: 4px solid var(--primary);
+        transition: transform 0.2s;
+    }
+    .notice-card:hover {
+        transform: translateX(5px);
+        box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+    }
+    .notice-card.important {
+        border-left-color: var(--danger);
+    }
+    .notice-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: var(--primary);
+    }
+    .notice-meta {
+        display: flex;
+        gap: 1rem;
+        color: #6c757d;
+        font-size: 0.9rem;
+        margin-bottom: 1rem;
+    }
+    .notice-content {
+        color: #212529;
+        line-height: 1.6;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+    }
+    .empty-icon {
+        font-size: 4rem;
+        color: #dee2e6;
+        margin-bottom: 1rem;
+    }
+    @media (max-width: 576px) {
+        .notices-header {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="notices-header">
+        <h2 class="page-title"><i class="fas fa-bullhorn me-2"></i>Notices & Announcements</h2>
+        <button class="btn btn-primary" id="markReadBtn"><i class="fas fa-check-double"></i> Mark All Read</button>
+    </div>
+
+    <!-- Notices container -->
+    <div id="noticesContainer">
+        <div class="text-center py-5">
+            <div class="spinner"></div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .spinner {
+        display: inline-block;
+        width: 40px;
+        height: 40px;
+        border: 3px solid rgba(0,0,0,0.1);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const container = document.getElementById('noticesContainer');
+        const markReadBtn = document.getElementById('markReadBtn');
+
+        let notices = [];
+
+        async function loadNotices() {
+            container.innerHTML = '<div class="text-center py-5"><div class="spinner"></div></div>';
+            try {
+                const response = await authManager.authenticatedFetch('/api/notices/');
+                if (!response.ok) throw new Error('Failed to load');
+                const data = await response.json();
+                notices = data.notices || data;
+            } catch (error) {
+                notices = getMockNotices();
+            }
+            renderNotices();
+        }
+
+        function renderNotices() {
+            if (!notices.length) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-icon">📢</div><h5>No notices</h5><p class="text-muted">Check back later.</p></div>';
+                return;
+            }
+
+            let html = '';
+            notices.forEach(n => {
+                const importantClass = n.important ? 'important' : '';
+                const formattedDate = new Date(n.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                html += `
+                    <div class="notice-card ${importantClass}">
+                        <div class="notice-title">${escapeHtml(n.title)}</div>
+                        <div class="notice-meta">
+                            <span><i class="far fa-calendar-alt me-1"></i>${formattedDate}</span>
+                            <span><i class="fas fa-tag me-1"></i>${escapeHtml(n.type || 'General')}</span>
+                        </div>
+                        <div class="notice-content">${escapeHtml(n.content).replace(/\n/g, '<br>')}</div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        markReadBtn.addEventListener('click', async function() {
+            // Mark all as read – could call API
+            showToast('All notices marked as read', 'success');
+        });
+
+        function getMockNotices() {
+            return [
+                { title: 'Holiday Notice', content: 'Campus will be closed on Monday, 15th March for public holiday.', created_at: '2026-03-10T10:30:00', type: 'Holiday', important: false },
+                { title: 'Exam Schedule Released', content: 'The final exam timetable has been published. Check your email for details.', created_at: '2026-03-08T14:15:00', type: 'Exam', important: true },
+                { title: 'Department Meeting', content: 'All lecturers are requested to attend a department meeting on Friday at 2 PM in Room 101.', created_at: '2026-03-05T09:00:00', type: 'Meeting', important: false },
+            ];
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        loadNotices();
+    });
+</script>
+{% endblock %}

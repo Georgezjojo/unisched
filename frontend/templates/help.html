@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Help & Support · UniSched AI{% endblock %}
+
+{% block page_title %}Help & Support{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active" aria-current="page">Help & Support</li>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="text-center mb-5">
+        <h2 class="display-6 fw-bold">How can we help you?</h2>
+        <p class="text-muted">Search FAQs, send a message, or browse our knowledge base.</p>
+    </div>
+
+    <!-- Search Bar (for FAQs) -->
+    <div class="row justify-content-center mb-5">
+        <div class="col-md-8">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                <input type="text" class="form-control border-start-0 ps-0" placeholder="Search FAQs..." id="helpSearch" aria-label="Search FAQs">
+                <button class="btn btn-primary" type="button" id="searchButton">Search</button>
+            </div>
+            <div id="searchResultCount" class="mt-2 small text-muted"></div>
+        </div>
+    </div>
+
+    <!-- Two-column layout: FAQ (left) and Contact Form (right) -->
+    <div class="row g-4">
+        <!-- Left: FAQ Section -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white border-0 pt-4 pb-0">
+                    <h3 class="h5 mb-0"><i class="fas fa-question-circle me-2 text-primary"></i>Frequently Asked Questions</h3>
+                </div>
+                <div class="card-body">
+                    <div class="accordion" id="faqAccordion">
+                        <!-- FAQ items (same as before, but with data-faq-item attribute) -->
+                        <div class="accordion-item border-0 mb-2 shadow-sm" data-faq-item>
+                            <h2 class="accordion-header" id="faq1">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse1" aria-expanded="false" aria-controls="collapse1">
+                                    How do I reset my password?
+                                </button>
+                            </h2>
+                            <div id="collapse1" class="accordion-collapse collapse" aria-labelledby="faq1" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body bg-light">
+                                    Click on "Forgot Password?" on the login page. Enter your registered email address, and you will receive a link to reset your password. If you don't see the email, check your spam folder.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item border-0 mb-2 shadow-sm" data-faq-item>
+                            <h2 class="accordion-header" id="faq2">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse2" aria-expanded="false" aria-controls="collapse2">
+                                    I can't see my timetable. What should I do?
+                                </button>
+                            </h2>
+                            <div id="collapse2" class="accordion-collapse collapse" aria-labelledby="faq2" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body bg-light">
+                                    Make sure you are logged in with the correct account. If you are a student, your timetable will appear once the department publishes it. For lecturers, ensure your units are assigned. If the problem persists, contact your department.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item border-0 mb-2 shadow-sm" data-faq-item>
+                            <h2 class="accordion-header" id="faq3">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse3" aria-expanded="false" aria-controls="collapse3">
+                                    How do I mark attendance?
+                                </button>
+                            </h2>
+                            <div id="collapse3" class="accordion-collapse collapse" aria-labelledby="faq3" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body bg-light">
+                                    Lecturers can mark attendance from their dashboard under the "Attendance" section. Select the unit and session, then either enter attendance manually or use QR code scanning.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item border-0 mb-2 shadow-sm" data-faq-item>
+                            <h2 class="accordion-header" id="faq4">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse4" aria-expanded="false" aria-controls="collapse4">
+                                    I'm a student. How can I download course materials?
+                                </button>
+                            </h2>
+                            <div id="collapse4" class="accordion-collapse collapse" aria-labelledby="faq4" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body bg-light">
+                                    Go to "Course Materials" from your dashboard, select the unit, and click the download icon next to each file. You can also download all materials for a unit as a ZIP file.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item border-0 mb-2 shadow-sm" data-faq-item>
+                            <h2 class="accordion-header" id="faq5">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse5" aria-expanded="false" aria-controls="collapse5">
+                                    What should I do if I notice a schedule conflict?
+                                </button>
+                            </h2>
+                            <div id="collapse5" class="accordion-collapse collapse" aria-labelledby="faq5" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body bg-light">
+                                    Students should report conflicts to their course coordinator or department. Lecturers can submit a change request from their dashboard. HODs can review and resolve conflicts in the department timetable section.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="noFaqResults" class="text-center py-4" style="display: none;">
+                        <div class="empty-icon">📭</div>
+                        <p class="text-muted">No matching FAQs found. Try a different search term.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Contact Form -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white border-0 pt-4 pb-0">
+                    <h3 class="h5 mb-0"><i class="fas fa-envelope me-2 text-primary"></i>Send us a Message</h3>
+                </div>
+                <div class="card-body">
+                    <form id="contactForm">
+                        <div class="mb-3">
+                            <label for="contactEmail" class="form-label">Your Email</label>
+                            <input type="email" class="form-control" id="contactEmail" name="email" readonly required>
+                            <div class="form-text">This is the email associated with your account.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="contactSubject" class="form-label">Subject</label>
+                            <input type="text" class="form-control" id="contactSubject" name="subject" placeholder="Brief summary of your issue" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="contactMessage" class="form-label">Message</label>
+                            <textarea class="form-control" id="contactMessage" name="message" rows="5" placeholder="Describe your problem in detail..." required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label d-block">Priority</label>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="priority" id="priorityNormal" value="normal" checked>
+                                <label class="form-check-label" for="priorityNormal">Normal</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="priority" id="priorityHigh" value="high">
+                                <label class="form-check-label" for="priorityHigh">High</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="priority" id="priorityUrgent" value="urgent">
+                                <label class="form-check-label" for="priorityUrgent">Urgent</label>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100" id="submitContactBtn">
+                            <i class="fas fa-paper-plane me-2"></i>Send Message
+                        </button>
+                    </form>
+                    <div class="mt-4">
+                        <p class="small text-muted">
+                            <i class="fas fa-clock me-1"></i> We typically respond within 24 hours on weekdays.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Knowledge Base & Quick Links (unchanged, but kept below) -->
+    <div class="row g-4 mt-4">
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body text-center p-4">
+                    <div class="rounded-circle bg-primary bg-opacity-10 p-3 d-inline-block mb-3">
+                        <i class="fas fa-envelope fa-2x text-primary"></i>
+                    </div>
+                    <h5>Contact Support</h5>
+                    <p class="text-muted">Get help from our support team via email or phone.</p>
+                    <ul class="list-unstyled mt-3">
+                        <li class="mb-2"><i class="fas fa-envelope me-2 text-primary"></i> <a href="mailto:support@embu.ac.ke">support@embu.ac.ke</a></li>
+                        <li class="mb-2"><i class="fas fa-phone-alt me-2 text-primary"></i> +254 712 345 678</li>
+                        <li class="mb-2"><i class="fas fa-clock me-2 text-primary"></i> Mon-Fri, 8am - 5pm</li>
+                    </ul>
+                    <a href="mailto:support@embu.ac.ke" class="btn btn-outline-primary mt-2">Send an Email</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body text-center p-4">
+                    <div class="rounded-circle bg-success bg-opacity-10 p-3 d-inline-block mb-3">
+                        <i class="fas fa-book-open fa-2x text-success"></i>
+                    </div>
+                    <h5>Knowledge Base</h5>
+                    <p class="text-muted">Browse detailed guides and documentation.</p>
+                    <ul class="list-unstyled mt-3">
+                        <li class="mb-2"><a href="#" class="text-decoration-none"><i class="fas fa-chevron-right me-2 text-success"></i>Getting Started Guide</a></li>
+                        <li class="mb-2"><a href="#" class="text-decoration-none"><i class="fas fa-chevron-right me-2 text-success"></i>Student User Manual</a></li>
+                        <li class="mb-2"><a href="#" class="text-decoration-none"><i class="fas fa-chevron-right me-2 text-success"></i>Lecturer Guide</a></li>
+                        <li class="mb-2"><a href="#" class="text-decoration-none"><i class="fas fa-chevron-right me-2 text-success"></i>Administrator Handbook</a></li>
+                    </ul>
+                    <a href="#" class="btn btn-outline-success mt-2">Browse All Articles</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Additional Resources (unchanged) -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 bg-light">
+                <div class="card-body p-4">
+                    <h5 class="mb-3"><i class="fas fa-link me-2 text-primary"></i>Quick Links</h5>
+                    <div class="row g-3">
+                        <div class="col-sm-6 col-md-3">
+                            <a href="{% url 'profile' %}" class="text-decoration-none d-block p-2 bg-white rounded-3 border">
+                                <i class="fas fa-user me-2"></i> My Profile
+                            </a>
+                        </div>
+                        <div class="col-sm-6 col-md-3">
+                            <a href="{% url 'notifications' %}" class="text-decoration-none d-block p-2 bg-white rounded-3 border">
+                                <i class="fas fa-bell me-2"></i> Notifications
+                            </a>
+                        </div>
+                        <div class="col-sm-6 col-md-3">
+                            <a href="{% url 'notification_settings' %}" class="text-decoration-none d-block p-2 bg-white rounded-3 border">
+                                <i class="fas fa-cog me-2"></i> Notification Settings
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.accordion-button:not(.collapsed) {
+    background-color: var(--primary);
+    color: white;
+}
+.accordion-button:focus {
+    box-shadow: none;
+    border-color: rgba(0,0,0,0.125);
+}
+.accordion-item {
+    border-radius: 10px;
+    overflow: hidden;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // --- FAQ search (unchanged) ---
+    const searchInput = document.getElementById('helpSearch');
+    const searchButton = document.getElementById('searchButton');
+    const faqItems = document.querySelectorAll('[data-faq-item]');
+    const noResultsDiv = document.getElementById('noFaqResults');
+    const resultCountSpan = document.getElementById('searchResultCount');
+
+    function filterFAQs() {
+        const query = searchInput.value.toLowerCase().trim();
+        let visibleCount = 0;
+
+        faqItems.forEach(item => {
+            const questionEl = item.querySelector('.accordion-button');
+            const answerEl = item.querySelector('.accordion-body');
+            if (!questionEl) return;
+
+            const questionText = questionEl.textContent.toLowerCase();
+            const answerText = answerEl ? answerEl.textContent.toLowerCase() : '';
+            const matches = query === '' || questionText.includes(query) || answerText.includes(query);
+
+            if (matches) {
+                item.style.display = '';
+                visibleCount++;
+            } else {
+                item.style.display = 'none';
+            }
+        });
+
+        if (visibleCount === 0) {
+            noResultsDiv.style.display = 'block';
+        } else {
+            noResultsDiv.style.display = 'none';
+        }
+
+        if (resultCountSpan) {
+            if (query !== '') {
+                resultCountSpan.textContent = `Found ${visibleCount} matching FAQ${visibleCount !== 1 ? 's' : ''}.`;
+            } else {
+                resultCountSpan.textContent = '';
+            }
+        }
+    }
+
+    searchInput.addEventListener('input', filterFAQs);
+    searchButton.addEventListener('click', filterFAQs);
+    searchInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            filterFAQs();
+        }
+    });
+
+    // --- Contact form: auto-fill email from profile ---
+    const contactEmail = document.getElementById('contactEmail');
+    const token = localStorage.getItem('access_token');
+
+    if (token && contactEmail) {
+        fetch('/api/users/profile/', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        })
+        .then(response => response.ok ? response.json() : null)
+        .then(data => {
+            if (data && data.email) {
+                contactEmail.value = data.email;
+            } else {
+                contactEmail.value = ''; // fallback
+            }
+        })
+        .catch(() => {
+            contactEmail.value = ''; // fallback
+        });
+    }
+
+    // --- Contact form submission ---
+    const contactForm = document.getElementById('contactForm');
+    const submitBtn = document.getElementById('submitContactBtn');
+
+    if (contactForm) {
+        contactForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Validate
+            const email = contactEmail.value.trim();
+            const subject = document.getElementById('contactSubject').value.trim();
+            const message = document.getElementById('contactMessage').value.trim();
+            const priority = document.querySelector('input[name="priority"]:checked')?.value || 'normal';
+
+            if (!email || !subject || !message) {
+                if (typeof showToast === 'function') {
+                    showToast('Please fill in all required fields.', 'warning');
+                } else {
+                    alert('Please fill in all required fields.');
+                }
+                return;
+            }
+
+            // Disable button and show loading
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Sending...';
+
+            try {
+                const response = await fetch('/api/contact/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': token ? `Bearer ${token}` : ''
+                    },
+                    body: JSON.stringify({ email, subject, message, priority })
+                });
+
+                if (response.ok) {
+                    if (typeof showToast === 'function') {
+                        showToast('Your message has been sent. We\'ll get back to you soon!', 'success');
+                    } else {
+                        alert('Message sent successfully!');
+                    }
+                    contactForm.reset();
+                    // Restore email after reset
+                    if (token) {
+                        fetch('/api/users/profile/', { headers: { 'Authorization': `Bearer ${token}` } })
+                            .then(res => res.ok ? res.json() : null)
+                            .then(data => { if (data?.email) contactEmail.value = data.email; });
+                    }
+                } else {
+                    const err = await response.json().catch(() => ({ error: 'Unknown error' }));
+                    throw new Error(err.error || 'Failed to send message');
+                }
+            } catch (error) {
+                console.error('Contact form error:', error);
+                if (typeof showToast === 'function') {
+                    showToast(error.message || 'Network error. Please try again.', 'danger');
+                } else {
+                    alert('Error sending message. Please try again.');
+                }
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Send Message';
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

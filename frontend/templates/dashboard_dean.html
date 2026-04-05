@@ -1,0 +1,1718 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dean Dashboard · UniSched AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card {
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    .department-card {
+        transition: all 0.2s;
+    }
+    .department-card:hover {
+        background: #f8f9fa;
+        transform: translateX(5px);
+    }
+    .event-item {
+        transition: background 0.2s;
+    }
+    .event-item:hover {
+        background: #f8f9fa;
+    }
+    .chart-container {
+        height: 300px;
+        margin-top: 1rem;
+    }
+    @media (max-width: 768px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+    .quick-actions .action-btn {
+        width: 100%;
+        text-align: left;
+        margin-bottom: 0.5rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid #dee2e6;
+        border-radius: 0.375rem;
+        background: white;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    .quick-actions .action-btn:hover {
+        background: #007bff;
+        color: white;
+        border-color: #007bff;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 2rem;
+        color: #6c757d;
+    }
+    .badge-success { background: #28a745; color: white; padding: 2px 8px; border-radius: 12px; }
+    .badge-warning { background: #ffc107; color: black; padding: 2px 8px; border-radius: 12px; }
+    .badge-danger { background: #dc3545; color: white; padding: 2px 8px; border-radius: 12px; }
+    .badge-info { background: #17a2b8; color: white; padding: 2px 8px; border-radius: 12px; }
+
+    /* Timetable styles */
+    .timetable-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .timetable-table th, .timetable-table td {
+        border: 1px solid #dee2e6;
+        padding: 8px;
+        vertical-align: top;
+    }
+    .timetable-table th {
+        background-color: #f8f9fa;
+        text-align: center;
+    }
+    .time-slot {
+        background-color: #f8f9fa;
+        font-weight: bold;
+        text-align: center;
+    }
+    .slot-cell {
+        background-color: #e9f7ef;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    .slot-cell:hover {
+        background-color: #d4e6d9;
+    }
+    .empty-slot {
+        background-color: #fff;
+        text-align: center;
+        color: #aaa;
+    }
+    .slot-item {
+        margin-bottom: 4px;
+        padding: 4px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+    }
+    .slot-item .unit-code {
+        font-weight: bold;
+    }
+    .slot-item .venue {
+        font-size: 0.75rem;
+        color: #6c757d;
+    }
+    .timetable-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .week-nav {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+    }
+    .week-nav button {
+        padding: 0.25rem 0.75rem;
+    }
+    .day-schedule .list-group-item {
+        cursor: pointer;
+    }
+    .day-schedule .list-group-item:hover {
+        background-color: #f8f9fa;
+    }
+    /* Preview styles */
+    .preview-card {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 12px;
+        margin-top: 16px;
+        border-left: 4px solid #28a745;
+    }
+    .preview-stat {
+        display: inline-block;
+        margin-right: 20px;
+        margin-bottom: 8px;
+    }
+    .sample-list {
+        max-height: 200px;
+        overflow-y: auto;
+        font-size: 0.9rem;
+    }
+    .summary-cards {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    .summary-card {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 1rem;
+        text-align: center;
+        flex: 1;
+        min-width: 100px;
+    }
+    .summary-card h3 {
+        font-size: 1.5rem;
+        margin: 0;
+        color: #007bff;
+    }
+
+    /* ===== STRONGER TABLE HEADER STYLE (blue background) ===== */
+    .departments-container table thead th,
+    .departments-container table th,
+    .table thead th {
+        background-color: #0d6efd !important;
+        color: white !important;
+        font-weight: 600 !important;
+        border-bottom: 2px solid #0a58ca !important;
+        padding: 12px 8px !important;
+    }
+    .departments-mini-view .list-group-item {
+        background-color: #f8f9fa;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard dean-dashboard" data-school-id="{{ school.id|default:'' }}">
+    <!-- ==================== OVERVIEW SECTION ==================== -->
+    <section id="overview" class="dashboard-section active">
+        <div class="section-header">
+            <h2 class="page-title">School Dashboard</h2>
+            <div class="section-actions">
+                <button class="btn btn-primary" onclick="refreshDashboard()">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+                <button class="btn btn-secondary" onclick="generateSchoolTimetable()">
+                    <i class="fas fa-magic"></i> Generate School Timetable
+                </button>
+                <button class="btn btn-info" onclick="showExamGenerationModal()">
+                    <i class="fas fa-calendar-check"></i> Generate Exam Timetable
+                </button>
+            </div>
+        </div>
+
+        <!-- School Stats -->
+        <div class="stats-grid">
+            <div class="stat-card primary">
+                <div class="stat-icon"><i class="fas fa-building"></i></div>
+                <div class="stat-info">
+                    <h3 id="totalDepartments">0</h3>
+                    <p>Departments</p>
+                </div>
+            </div>
+            <div class="stat-card success">
+                <div class="stat-icon"><i class="fas fa-chalkboard-user"></i></div>
+                <div class="stat-info">
+                    <h3 id="totalLecturers">0</h3>
+                    <p>Lecturers</p>
+                </div>
+            </div>
+            <div class="stat-card info">
+                <div class="stat-icon"><i class="fas fa-user-graduate"></i></div>
+                <div class="stat-info">
+                    <h3 id="totalStudents">0</h3>
+                    <p>Students</p>
+                </div>
+            </div>
+            <div class="stat-card warning">
+                <div class="stat-icon"><i class="fas fa-calendar-alt"></i></div>
+                <div class="stat-info">
+                    <h3 id="totalTimetables">0</h3>
+                    <p>Timetables</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Two column layout -->
+        <div class="row mt-4">
+            <div class="col-md-8">
+                <!-- Departments Overview -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Departments</h3>
+                        <button class="btn btn-sm btn-secondary" onclick="window.switchDashboardSection('departments')">
+                            View All Departments
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="departments-mini-view" id="departmentsMiniView"></div>
+                    </div>
+                </div>
+
+                <!-- Recent Activities -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h3 class="card-title">Recent School Activities</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="activity-feed" id="schoolActivities"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <!-- Quick Actions -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Quick Actions</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="quick-actions">
+                            <button class="action-btn" onclick="showGenerateTimetableModal()">
+                                <i class="fas fa-calendar-plus"></i> Generate Timetable
+                            </button>
+                            <button class="action-btn" onclick="showExamGenerationModal()">
+                                <i class="fas fa-calendar-check"></i> Generate Exam Timetable
+                            </button>
+                            <button class="action-btn" onclick="showSchoolEventModal()">
+                                <i class="fas fa-calendar-check"></i> Add School Event
+                            </button>
+                            <button class="action-btn" onclick="viewSchoolReports()">
+                                <i class="fas fa-chart-line"></i> School Reports
+                            </button>
+                            <button class="action-btn" onclick="showBroadcastModal()">
+                                <i class="fas fa-bullhorn"></i> School Announcement
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Upcoming Events -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h3 class="card-title">Upcoming Events</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="upcoming-events" id="upcomingEvents"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Timetable Summary (latest timetable) -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h3 class="card-title">Latest School Timetable</h3>
+                <button class="btn btn-sm btn-secondary" onclick="window.switchDashboardSection('fullTimetable')">
+                    View Full Timetable
+                </button>
+            </div>
+            <div class="card-body">
+                <div id="latestTimetablePreview" class="timetable-preview"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== DEPARTMENTS SECTION ==================== -->
+    <section id="departments" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">Departments</h2>
+            <div class="section-actions">
+                <button class="btn btn-primary" onclick="showAddDepartmentModal()">
+                    <i class="fas fa-plus"></i> Add Department
+                </button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="departments-container" id="departmentsList"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== LECTURERS SECTION ==================== -->
+    <section id="lecturers" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">Lecturers</h2>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="lecturers-container" id="lecturersList"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== STUDENTS SECTION ==================== -->
+    <section id="students" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">Students</h2>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="students-container" id="studentsList"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== UNITS SECTION ==================== -->
+    <section id="units" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">Units</h2>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="units-container" id="unitsList"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== GRADES SECTION ==================== -->
+    <section id="grades" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">Grades Overview</h2>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="grades-container" id="gradesList"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== TIMETABLE REQUESTS SECTION ==================== -->
+    <section id="requests" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">Timetable Requests</h2>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="requests-container" id="requestsList"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== FULL TIMETABLE SECTION ==================== -->
+    <section id="fullTimetable" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">School Timetable</h2>
+            <div class="section-actions">
+                <div class="btn-group me-2">
+                    <button class="btn btn-sm btn-outline-primary" id="prevWeekBtn">Prev Week</button>
+                    <span class="btn btn-sm btn-light" id="weekDisplay">Week 1</span>
+                    <button class="btn btn-sm btn-outline-primary" id="nextWeekBtn">Next Week</button>
+                </div>
+                <select id="timetableView" class="form-control" style="width: auto;" onchange="changeFullTimetableView(this.value)">
+                    <option value="week">Week View</option>
+                    <option value="day">Day View</option>
+                </select>
+                <select id="daySelector" class="form-control" style="width: auto; display: none;">
+                    <option value="monday">Monday</option>
+                    <option value="tuesday">Tuesday</option>
+                    <option value="wednesday">Wednesday</option>
+                    <option value="thursday">Thursday</option>
+                    <option value="friday">Friday</option>
+                </select>
+                <button class="btn btn-primary" onclick="exportFullTimetable()">
+                    <i class="fas fa-download"></i> Export
+                </button>
+            </div>
+        </div>
+        <div id="fullTimetableContainer">
+            <div class="card">
+                <div class="card-body">
+                    <div id="fullTimetableContent" class="timetable-content"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== REPORTS SECTION ==================== -->
+    <section id="reports" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">School Reports</h2>
+            <div class="section-actions">
+                <button class="btn btn-primary" onclick="generateSchoolReport()">
+                    <i class="fas fa-chart-line"></i> Generate Report
+                </button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="reports-container" id="reportsList"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== SETTINGS SECTION ==================== -->
+    <section id="settings" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">School Settings</h2>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="settings-container" id="settingsList"></div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- ==================== MODALS ==================== -->
+<!-- Add Department Modal -->
+<div class="modal" id="addDepartmentModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Add Department</h3>
+            <button type="button" class="close-modal" onclick="window.closeModal('addDepartmentModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="addDepartmentForm">
+                <div class="form-group">
+                    <label for="deptName" class="form-label">Department Name</label>
+                    <input type="text" id="deptName" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="deptCode" class="form-label">Department Code</label>
+                    <input type="text" id="deptCode" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="deptHOD" class="form-label">Head of Department</label>
+                    <select id="deptHOD" class="form-control">
+                        <option value="">Select Lecturer</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="window.closeModal('addDepartmentModal')">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="submitDepartmentForm()">Add Department</button>
+        </div>
+    </div>
+    <div class="modal-overlay" onclick="window.closeModal('addDepartmentModal')"></div>
+</div>
+
+<!-- Add School Event Modal -->
+<div class="modal" id="schoolEventModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Add School Event</h3>
+            <button type="button" class="close-modal" onclick="window.closeModal('schoolEventModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="schoolEventForm">
+                <div class="form-group">
+                    <label for="eventTitle" class="form-label">Event Title</label>
+                    <input type="text" id="eventTitle" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="eventType" class="form-label">Event Type</label>
+                    <select id="eventType" class="form-control" required>
+                        <option value="conference">Conference</option>
+                        <option value="workshop">Workshop</option>
+                        <option value="meeting">Meeting</option>
+                        <option value="exam">Special Exam</option>
+                        <option value="ceremony">Ceremony</option>
+                        <option value="maintenance">Venue Maintenance</option>
+                    </select>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="eventStartDate" class="form-label">Start Date & Time</label>
+                            <input type="datetime-local" id="eventStartDate" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="eventEndDate" class="form-label">End Date & Time</label>
+                            <input type="datetime-local" id="eventEndDate" class="form-control" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="eventVenue" class="form-label">Venue</label>
+                    <select id="eventVenue" class="form-control" required>
+                        <option value="">Select Venue</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="eventDescription" class="form-label">Description</label>
+                    <textarea id="eventDescription" class="form-control" rows="3"></textarea>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="window.closeModal('schoolEventModal')">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="submitSchoolEvent()">Add Event</button>
+        </div>
+    </div>
+    <div class="modal-overlay" onclick="window.closeModal('schoolEventModal')"></div>
+</div>
+
+<!-- Broadcast School Notice Modal -->
+<div class="modal" id="broadcastModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Send School Notice</h3>
+            <button type="button" class="close-modal" onclick="window.closeModal('broadcastModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="broadcastForm">
+                <div class="form-group">
+                    <label for="broadcastTitle" class="form-label">Title</label>
+                    <input type="text" id="broadcastTitle" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="broadcastMessage" class="form-label">Message</label>
+                    <textarea id="broadcastMessage" class="form-control" rows="4" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="broadcastAudience" class="form-label">Send to</label>
+                    <select id="broadcastAudience" class="form-control" multiple size="3">
+                        <option value="students" selected>Students</option>
+                        <option value="lecturers" selected>Lecturers</option>
+                        <option value="staff">All Staff</option>
+                    </select>
+                    <small class="form-text text-muted">Hold Ctrl/Cmd to select multiple</small>
+                </div>
+                <div class="form-group">
+                    <div class="form-check">
+                        <input type="checkbox" id="broadcastEmail" class="form-check-input" checked>
+                        <label for="broadcastEmail" class="form-check-label">Send via email</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" id="broadcastSMS" class="form-check-input">
+                        <label for="broadcastSMS" class="form-check-label">Send via SMS</label>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="window.closeModal('broadcastModal')">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="submitBroadcast()">Send Notice</button>
+        </div>
+    </div>
+    <div class="modal-overlay" onclick="window.closeModal('broadcastModal')"></div>
+</div>
+
+<!-- Exam Generation Modal -->
+<div class="modal" id="examGenerationModal">
+    <div class="modal-content" style="max-width: 800px;">
+        <div class="modal-header">
+            <h3 class="modal-title">Generate Exam Timetable</h3>
+            <button type="button" class="close-modal" onclick="window.closeModal('examGenerationModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="examGenForm">
+                <div class="form-group">
+                    <label for="examGenSemester" class="form-label">Semester</label>
+                    <select id="examGenSemester" class="form-control" required>
+                        <option value="1">Semester 1</option>
+                        <option value="2">Semester 2</option>
+                        <option value="3">Semester 3</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="examGenAcademicYear" class="form-label">Academic Year</label>
+                    <select id="examGenAcademicYear" class="form-control" required></select>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="examGenStartDate" class="form-label">Start Date</label>
+                            <input type="date" id="examGenStartDate" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="examGenEndDate" class="form-label">End Date</label>
+                            <input type="date" id="examGenEndDate" class="form-control" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="examGenType" class="form-label">Exam Type</label>
+                    <select id="examGenType" class="form-control" required>
+                        <option value="cat">Continuous Assessment Test (CAT)</option>
+                        <option value="exam">End-of-Semester Exam</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="examGenAlgorithm" class="form-label">Algorithm</label>
+                    <select id="examGenAlgorithm" class="form-control" required>
+                        <option value="genetic">Genetic Algorithm</option>
+                        <option value="constraint">Constraint Satisfaction</option>
+                        <option value="hybrid">Hybrid</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <div class="form-check">
+                        <input type="checkbox" id="examGenConsiderExisting" class="form-check-input" checked>
+                        <label for="examGenConsiderExisting" class="form-check-label">Consider existing timetables</label>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Preview Section -->
+            <div id="previewContainer" style="display: none;" class="preview-card mt-3">
+                <h5>Preview Data</h5>
+                <div id="previewStats" class="mb-2"></div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>Sample Units (first 5)</strong>
+                        <div id="previewUnits" class="sample-list"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Sample Lecturers (first 5)</strong>
+                        <div id="previewLecturers" class="sample-list"></div>
+                    </div>
+                </div>
+                <div class="text-muted small mt-2" id="previewMessage"></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="window.closeModal('examGenerationModal')">Cancel</button>
+            <button type="button" class="btn btn-info" id="examPreviewBtn" onclick="showExamPreview()">Preview</button>
+            <button type="button" class="btn btn-primary" id="examGenerateBtn" onclick="generateExamTimetable()">Generate</button>
+        </div>
+    </div>
+    <div class="modal-overlay" onclick="window.closeModal('examGenerationModal')"></div>
+</div>
+
+<!-- Class Details Modal -->
+<div class="modal" id="classDetailsModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Class Details</h3>
+            <button type="button" class="close-modal" onclick="window.closeModal('classDetailsModal')">&times;</button>
+        </div>
+        <div class="modal-body" id="classDetailsContent"></div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="window.closeModal('classDetailsModal')">Close</button>
+            <button type="button" class="btn btn-primary" onclick="addToCalendar()">Add to Calendar</button>
+        </div>
+    </div>
+    <div class="modal-overlay" onclick="window.closeModal('classDetailsModal')"></div>
+</div>
+
+<!-- ==================== JAVASCRIPT ==================== -->
+<script>
+    // ==================== GLOBALS ====================
+    let schoolId = document.querySelector('.dean-dashboard')?.dataset.schoolId || null;
+    if (!schoolId && typeof authManager !== 'undefined' && authManager.user && authManager.user.dean_of && authManager.user.dean_of.length) {
+        schoolId = authManager.user.dean_of[0].school_id;
+    }
+    let currentWeek = 1;
+    let totalWeeks = 16;
+    let currentView = 'week';
+    let currentDay = 'monday';
+    let allSlots = [];
+
+    // Helper: escape HTML
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // Safe toast
+    function safeShowToast(message, type) {
+        if (typeof window.showToast === 'function') {
+            window.showToast(message, type);
+        } else {
+            alert(`[${type.toUpperCase()}] ${message}`);
+        }
+    }
+
+    // ==================== REFRESH ====================
+    window.refreshDashboard = function() {
+        loadDashboardStats();
+        loadDepartmentsMiniView();
+        loadSchoolActivities();
+        loadUpcomingEvents();
+        loadLatestTimetablePreview();
+    };
+
+    // ==================== OVERVIEW LOADERS ====================
+    async function loadDashboardStats() {
+        try {
+            const response = await authManager.authenticatedFetch('/api/deans/dashboard/');
+            if (!response.ok) throw new Error('Failed to load stats');
+            const data = await response.json();
+            document.getElementById('totalDepartments').innerText = data.departments || 0;
+            document.getElementById('totalLecturers').innerText = data.lecturers || 0;
+            document.getElementById('totalStudents').innerText = data.students || 0;
+            document.getElementById('totalTimetables').innerText = data.timetables?.total || 0;
+        } catch (err) {
+            console.error('Error loading stats:', err);
+        }
+    }
+
+    async function loadDepartmentsMiniView() {
+        const container = document.getElementById('departmentsMiniView');
+        if (!container) return;
+        container.innerHTML = '';
+        try {
+            const response = await authManager.authenticatedFetch('/api/deans/departments/');
+            if (!response.ok) throw new Error('Failed to load departments');
+            const departments = await response.json();
+            if (!departments.length) {
+                container.innerHTML = '<div class="empty-state">No departments</div>';
+                return;
+            }
+            let html = '<ul class="list-group list-group-flush">';
+            departments.slice(0, 5).forEach(dept => {
+                const hodName = dept.hod_name || 'Not assigned';
+                html += `<li class="list-group-item d-flex justify-content-between align-items-center">
+                            ${escapeHtml(dept.name)}
+                            <span class="text-muted">HOD: ${escapeHtml(hodName)}</span>
+                        </li>`;
+            });
+            html += '</ul>';
+            container.innerHTML = html;
+        } catch (err) {
+            console.error(err);
+            container.innerHTML = '<div class="alert alert-danger">Error loading departments</div>';
+        }
+    }
+
+    async function loadSchoolActivities() {
+        const container = document.getElementById('schoolActivities');
+        if (!container) return;
+        container.innerHTML = '';
+        try {
+            const response = await authManager.authenticatedFetch('/api/dashboard/activities/?role=dean');
+            if (!response.ok) throw new Error('Failed to load activities');
+            const activities = await response.json();
+            if (!activities.length) {
+                container.innerHTML = '<div class="empty-state">No recent activities</div>';
+                return;
+            }
+            let html = '';
+            activities.forEach(act => {
+                const date = new Date(act.timestamp).toLocaleDateString();
+                html += `<div class="activity-item">
+                            <div class="activity-time">${date}</div>
+                            <div class="activity-content">
+                                <span class="activity-user">${escapeHtml(act.user || 'System')}</span> ${escapeHtml(act.action)}
+                            </div>
+                        </div>`;
+            });
+            container.innerHTML = html;
+        } catch (err) {
+            console.error(err);
+            container.innerHTML = '<div class="empty-state">Unable to load activities</div>';
+        }
+    }
+
+    async function loadUpcomingEvents() {
+        const container = document.getElementById('upcomingEvents');
+        if (!container) return;
+        container.innerHTML = '';
+        try {
+            const response = await authManager.authenticatedFetch('/api/dashboard/upcoming-events/?role=dean');
+            if (!response.ok) throw new Error('Failed to load events');
+            const events = await response.json();
+            if (!events.length) {
+                container.innerHTML = '<div class="empty-state">No upcoming events</div>';
+                return;
+            }
+            let html = '';
+            events.slice(0, 5).forEach(ev => {
+                const date = new Date(ev.date).toLocaleDateString();
+                html += `<div class="event-item p-2 border-bottom">
+                            <div><strong>${escapeHtml(ev.title)}</strong></div>
+                            <small class="text-muted">${date}</small>
+                            <div class="small text-muted">${escapeHtml(ev.description || '')}</div>
+                        </div>`;
+            });
+            container.innerHTML = html;
+        } catch (err) {
+            console.error(err);
+            container.innerHTML = '<div class="empty-state">Unable to load events</div>';
+        }
+    }
+
+    async function loadLatestTimetablePreview() {
+        const container = document.getElementById('latestTimetablePreview');
+        if (!container) return;
+        container.innerHTML = '';
+        try {
+            const response = await authManager.authenticatedFetch('/api/deans/timetables/');
+            if (!response.ok) throw new Error('Failed to load timetables');
+            const timetables = await response.json();
+            if (!timetables.length) {
+                container.innerHTML = '<div class="empty-state">No timetables yet</div>';
+                return;
+            }
+            const latest = timetables[0];
+            container.innerHTML = `<div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <h6>${escapeHtml(latest.name)}</h6>
+                                            <small>Semester ${latest.semester} – ${latest.academic_year}</small>
+                                        </div>
+                                        <a href="/timetable/${latest.id}/" class="btn btn-sm btn-primary">View</a>
+                                    </div>`;
+        } catch (err) {
+            console.error(err);
+            container.innerHTML = '<div class="empty-state">Unable to load timetable</div>';
+        }
+    }
+
+    // ==================== SECTION LOADERS ====================
+    async function loadDepartmentsList() {
+        const container = document.getElementById('departmentsList');
+        if (!container) return;
+        container.innerHTML = '';
+        try {
+            const response = await authManager.authenticatedFetch('/api/deans/departments/');
+            if (!response.ok) throw new Error('Failed to load departments');
+            const departments = await response.json();
+            if (!departments.length) {
+                container.innerHTML = '<div class="empty-state">No departments found</div>';
+                return;
+            }
+            let html = '<table class="table"><thead><tr><th>#</th><th>Department</th><th>Code</th><th>Head of Department</th><th>Actions</th></tr></thead><tbody>';
+            departments.forEach((dept, idx) => {
+                const hodName = dept.hod_name || 'Not assigned';
+                html += `<tr>
+                            <td>${idx+1}</td>
+                            <td>${escapeHtml(dept.name)}</td>
+                            <td>${escapeHtml(dept.code)}</td>
+                            <td>${escapeHtml(hodName)}</td>
+                            <td><button class="btn btn-sm btn-outline-primary view-dept" data-id="${dept.id}"><i class="fas fa-eye"></i> Timetable</button></td>
+                        </tr>`;
+            });
+            html += '</tbody></table>';
+            container.innerHTML = html;
+            document.querySelectorAll('.view-dept').forEach(btn => {
+                btn.addEventListener('click', e => {
+                    const deptId = btn.getAttribute('data-id');
+                    window.location.href = `/departments/${deptId}/timetable/`;
+                });
+            });
+        } catch (error) {
+            container.innerHTML = '<div class="alert alert-danger">Error loading departments</div>';
+        }
+    }
+
+    async function loadLecturersList() {
+        const container = document.getElementById('lecturersList');
+        if (!container) return;
+        container.innerHTML = '';
+        try {
+            const response = await authManager.authenticatedFetch('/api/deans/lecturers/');
+            if (!response.ok) throw new Error('Failed to load lecturers');
+            const data = await response.json();
+            const lecturers = data.results || data;
+            if (!lecturers.length) {
+                container.innerHTML = '<div class="empty-state">No lecturers found</div>';
+                return;
+            }
+            let html = '<table class="table"><thead><tr><th>Name</th><th>Email</th><th>Title</th><th>Specialization</th><tr></thead><tbody>';
+            lecturers.forEach(l => {
+                const name = l.full_name || (l.user?.full_name) || '';
+                html += `<tr>
+                            <td>${escapeHtml(name)}</td>
+                            <td>${escapeHtml(l.email)}</td>
+                            <td>${escapeHtml(l.title || '')}</td>
+                            <td>${escapeHtml(l.specialization || '')}</td>
+                        </tr>`;
+            });
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        } catch (error) {
+            container.innerHTML = '<div class="alert alert-danger">Error loading lecturers</div>';
+        }
+    }
+
+    async function loadStudentsList() {
+        const container = document.getElementById('studentsList');
+        if (!container) return;
+        container.innerHTML = '';
+        try {
+            const response = await authManager.authenticatedFetch('/api/deans/students/');
+            if (!response.ok) throw new Error('Failed to load students');
+            const data = await response.json();
+            const students = data.results || data;
+            if (!students.length) {
+                container.innerHTML = '<div class="empty-state">No students found</div>';
+                return;
+            }
+            let html = '<table class="table"><thead><tr><th>Name</th><th>Reg No.</th><th>Course</th><th>Year</th></tr></thead><tbody>';
+            students.forEach(s => {
+                const name = s.full_name || (s.user?.full_name) || '';
+                html += `<tr>
+                            <td>${escapeHtml(name)}</td>
+                            <td>${escapeHtml(s.registration_number)}</td>
+                            <td>${escapeHtml(s.course_name || '')}</td>
+                            <td>${escapeHtml(s.year_of_study || '')}</td>
+                        </tr>`;
+            });
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        } catch (error) {
+            container.innerHTML = '<div class="alert alert-danger">Error loading students</div>';
+        }
+    }
+
+    async function loadUnitsList() {
+        const container = document.getElementById('unitsList');
+        if (!container) return;
+        container.innerHTML = '';
+        try {
+            const response = await authManager.authenticatedFetch('/api/deans/units/');
+            if (!response.ok) throw new Error('Failed to load units');
+            const data = await response.json();
+            const units = data.results || data;
+            if (!units.length) {
+                container.innerHTML = '<div class="empty-state">No units found</div>';
+                return;
+            }
+            let html = '<table class="table"><thead><tr><th>Code</th><th>Name</th><th>Course</th><th>Semester</th><th>Year</th><th>Students</th></tr></thead><tbody>';
+            units.forEach(u => {
+                html += `<tr>
+                            <td>${escapeHtml(u.code)}</td>
+                            <td>${escapeHtml(u.name)}</td>
+                            <td>${escapeHtml(u.course_name || '')}</td>
+                            <td>${u.semester}</td>
+                            <td>${u.year_of_study}</td>
+                            <td>${u.student_count || '?'}</td>
+                        </tr>`;
+            });
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        } catch (error) {
+            container.innerHTML = '<div class="alert alert-danger">Error loading units</div>';
+        }
+    }
+
+    async function loadGradesList() {
+        const container = document.getElementById('gradesList');
+        if (!container) return;
+        container.innerHTML = '';
+        try {
+            const response = await authManager.authenticatedFetch('/api/deans/grades/');
+            if (!response.ok) throw new Error('Failed to load grades');
+            const grades = await response.json();
+            if (!grades.length) {
+                container.innerHTML = '<div class="empty-state">No grade data available</div>';
+                return;
+            }
+            let html = '<table class="table"><thead><tr><th>Unit Code</th><th>Unit Name</th><th>Average Score</th><th>Students</th><th>Pass Rate (%)</th></tr></thead><tbody>';
+            grades.forEach(g => {
+                html += `<tr>
+                            <td>${escapeHtml(g.unit_code)}</td>
+                            <td>${escapeHtml(g.unit_name)}</td>
+                            <td>${g.average_score !== null ? g.average_score : 'N/A'}</td>
+                            <td>${g.students_count || 0}</td>
+                            <td>${g.pass_rate || 0}%</td>
+                        </tr>`;
+            });
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        } catch (error) {
+            console.error(error);
+            container.innerHTML = '<div class="alert alert-danger">Error loading grades</div>';
+        }
+    }
+
+    async function loadRequestsList() {
+        const container = document.getElementById('requestsList');
+        if (!container) return;
+        container.innerHTML = '';
+        try {
+            const response = await authManager.authenticatedFetch('/api/deans/timetable-requests/');
+            if (!response.ok) throw new Error('Failed to load requests');
+            const data = await response.json();
+            const requests = data.results || data;
+            if (!requests.length) {
+                container.innerHTML = '<div class="empty-state">No timetable requests</div>';
+                return;
+            }
+            let html = '<table class="table"><thead><tr><th>Type</th><th>Unit</th><th>Requester</th><th>Reason</th><th>Status</th></tr></thead><tbody>';
+            requests.forEach(r => {
+                html += `<tr>
+                            <td>${escapeHtml(r.type)}</td>
+                            <td>${escapeHtml(r.unit)}</td>
+                            <td>${escapeHtml(r.requester)}</td>
+                            <td>${escapeHtml(r.reason)}</td>
+                            <td>${escapeHtml(r.status)}</td>
+                        </tr>`;
+            });
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        } catch (error) {
+            container.innerHTML = '<div class="alert alert-danger">Error loading requests</div>';
+        }
+    }
+
+    // ==================== FULL TIMETABLE ====================
+    async function loadFullTimetable() {
+        const container = document.getElementById('fullTimetableContent');
+        if (!container) return;
+        container.innerHTML = '';
+        try {
+            const response = await authManager.authenticatedFetch('/api/deans/timetable/');
+            if (!response.ok) throw new Error('Failed to load timetable');
+            const slots = await response.json();
+            allSlots = slots;
+            if (!allSlots || !allSlots.length) {
+                container.innerHTML = '<div class="empty-state">No timetable slots found. Please generate a timetable first.</div>';
+                return;
+            }
+            const weeks = [...new Set(allSlots.map(s => s.week_number))].sort((a,b) => a-b);
+            if (weeks.length) {
+                totalWeeks = Math.max(...weeks);
+                if (currentWeek < weeks[0]) currentWeek = weeks[0];
+                if (currentWeek > totalWeeks) currentWeek = totalWeeks;
+            }
+            const weekDisplay = document.getElementById('weekDisplay');
+            if (weekDisplay) weekDisplay.textContent = `Week ${currentWeek}`;
+            renderTimetableByView();
+        } catch (error) {
+            console.error('Error loading timetable:', error);
+            container.innerHTML = '<div class="alert alert-danger">Error loading timetable</div>';
+        }
+    }
+
+    function renderTimetableByView() {
+        const container = document.getElementById('fullTimetableContent');
+        if (!container) return;
+        const weekSlots = allSlots.filter(s => s.week_number === currentWeek);
+        if (weekSlots.length === 0) {
+            container.innerHTML = `<div class="empty-state">No slots for Week ${currentWeek}</div>`;
+            return;
+        }
+        if (currentView === 'week') {
+            renderWeekView(weekSlots, container);
+        } else {
+            renderDayView(weekSlots, container);
+        }
+    }
+
+    function renderWeekView(slots, container) {
+        const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+        const dayLabels = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+        const timeSlots = [...new Set(slots.map(s => s.time_slot))].sort((a,b) => {
+            const startA = parseInt(a.split('-')[0].split(':')[0]);
+            const startB = parseInt(b.split('-')[0].split(':')[0]);
+            return startA - startB;
+        });
+        const grid = {};
+        days.forEach(day => {
+            grid[day] = {};
+            timeSlots.forEach(ts => grid[day][ts] = []);
+        });
+        slots.forEach(slot => {
+            if (grid[slot.day] && grid[slot.day][slot.time_slot]) {
+                grid[slot.day][slot.time_slot].push(slot);
+            }
+        });
+        let html = '<div class="table-responsive"><table class="timetable-table"><thead><tr><th>Time</th>';
+        dayLabels.forEach(day => html += `<th>${day}</th>`);
+        html += '</tr></thead><tbody>';
+        for (const timeSlot of timeSlots) {
+            html += `<tr><td class="time-slot">${timeSlot}</td>`;
+            for (const day of days) {
+                const slotsCell = grid[day][timeSlot];
+                if (slotsCell.length) {
+                    html += '<td class="slot-cell">';
+                    slotsCell.forEach(slot => {
+                        html += `
+                            <div class="slot-item" onclick="showClassDetails('${slot.slot_id}')">
+                                <div class="unit-code">${escapeHtml(slot.unit_code)}</div>
+                                <div class="venue">${escapeHtml(slot.venue_name)}</div>
+                            </div>
+                        `;
+                    });
+                    html += '</td>';
+                } else {
+                    html += '<td class="empty-slot">—</td>';
+                }
+            }
+            html += '</tr>';
+        }
+        html += '</tbody></table></div>';
+        container.innerHTML = html;
+    }
+
+    function renderDayView(slots, container) {
+        const daySelector = document.getElementById('daySelector');
+        currentDay = daySelector ? daySelector.value : 'monday';
+        const daySlots = slots.filter(s => s.day === currentDay);
+        if (!daySlots.length) {
+            container.innerHTML = `<div class="empty-state">No classes for ${currentDay}</div>`;
+            return;
+        }
+        daySlots.sort((a,b) => a.time_slot.localeCompare(b.time_slot));
+        let html = '<div class="day-schedule list-group">';
+        daySlots.forEach(slot => {
+            html += `
+                <div class="list-group-item" onclick="showClassDetails('${slot.slot_id}')">
+                    <div class="d-flex justify-content-between">
+                        <strong>${escapeHtml(slot.unit_code)} – ${escapeHtml(slot.unit_name)}</strong>
+                        <span class="badge bg-primary">${slot.time_slot}</span>
+                    </div>
+                    <div>Venue: ${escapeHtml(slot.venue_name)}</div>
+                    <div>Lecturer: ${escapeHtml(slot.lecturer_name)}</div>
+                </div>
+            `;
+        });
+        html += '</div>';
+        container.innerHTML = html;
+    }
+
+    async function showClassDetails(slotId) {
+        try {
+            const response = await authManager.authenticatedFetch(`/api/timetable-slots/${slotId}/`);
+            if (!response.ok) throw new Error('Failed to fetch class details');
+            const slot = await response.json();
+            const modal = document.getElementById('classDetailsModal');
+            const titleEl = modal.querySelector('.modal-title');
+            const bodyEl = document.getElementById('classDetailsContent');
+            if (titleEl) titleEl.textContent = `${slot.unit_code} – ${slot.unit_name}`;
+            if (bodyEl) {
+                bodyEl.innerHTML = `
+                    <p><strong>Lecturer:</strong> ${escapeHtml(slot.lecturer_name)}</p>
+                    <p><strong>Time:</strong> ${slot.day} ${slot.time_slot}</p>
+                    <p><strong>Venue:</strong> ${escapeHtml(slot.venue_name)}</p>
+                    <p><strong>Topic:</strong> ${escapeHtml(slot.topic || 'To be announced')}</p>
+                `;
+            }
+            modal.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        } catch (error) {
+            console.error('Error fetching class details:', error);
+            safeShowToast('Could not load class details', 'danger');
+        }
+    }
+
+    window.addToCalendar = function() {
+        const content = document.getElementById('classDetailsContent').innerText;
+        const events = [{
+            title: 'Class Session',
+            start: '20260315T090000',
+            end: '20260315T110000',
+            location: 'Room 301',
+            description: content
+        }];
+        downloadICS('class.ics', events);
+        safeShowToast('Calendar file downloaded', 'success');
+        window.closeModal('classDetailsModal');
+    };
+
+    function downloadICS(filename, events) {
+        let ics = 'BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//UniSched AI//EN\n';
+        events.forEach(e => {
+            ics += 'BEGIN:VEVENT\n';
+            ics += `SUMMARY:${e.title}\n`;
+            ics += `DTSTART:${e.start}\n`;
+            ics += `DTEND:${e.end}\n`;
+            ics += `LOCATION:${e.location}\n`;
+            ics += `DESCRIPTION:${e.description}\n`;
+            ics += 'END:VEVENT\n';
+        });
+        ics += 'END:VCALENDAR';
+        const blob = new Blob([ics], { type: 'text/calendar' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    async function loadSchoolTimetables() {
+        const container = document.getElementById('timetablesList');
+        if (!container) return;
+        container.innerHTML = '';
+        try {
+            const response = await authManager.authenticatedFetch('/api/deans/timetables/');
+            if (!response.ok) throw new Error('Failed to load timetables');
+            const timetables = await response.json();
+            if (!timetables.length) {
+                container.innerHTML = '<div class="empty-state">No timetables found</div>';
+                return;
+            }
+            let html = '<div class="row">';
+            timetables.forEach(tt => {
+                const statusClass = tt.status === 'published' ? 'success' : 'warning';
+                html += `<div class="col-md-6 col-lg-4 mb-3">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h5 class="card-title">${escapeHtml(tt.name)}</h5>
+                                    <p class="card-text">Semester ${tt.semester} – ${tt.academic_year}<br>
+                                    Status: <span class="badge bg-${statusClass}">${tt.status}</span></p>
+                                    <a href="/timetable/${tt.id}/" class="btn btn-sm btn-primary">View</a>
+                                </div>
+                            </div>
+                        </div>`;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        } catch (error) {
+            console.error(error);
+            container.innerHTML = '<div class="alert alert-danger">Error loading timetables</div>';
+        }
+    }
+
+    async function loadSchoolReports() {
+        const container = document.getElementById('reportsList');
+        if (!container) return;
+        container.innerHTML = '';
+        try {
+            const response = await authManager.authenticatedFetch('/api/deans/reports/');
+            if (!response.ok) throw new Error('Failed to load reports');
+            const data = await response.json();
+            let html = `
+                <div class="summary-cards">
+                    <div class="summary-card"><h3>${data.total_departments || 0}</h3><p>Departments</p></div>
+                    <div class="summary-card"><h3>${data.total_lecturers || 0}</h3><p>Lecturers</p></div>
+                    <div class="summary-card"><h3>${data.total_students || 0}</h3><p>Students</p></div>
+                    <div class="summary-card"><h3>${data.total_units || 0}</h3><p>Units</p></div>
+                    <div class="summary-card"><h3>${data.total_courses || 0}</h3><p>Courses</p></div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <div class="card"><div class="card-body"><h5>Timetables</h5><p>Total: ${data.timetables || 0}<br>Published: ${data.published_timetables || 0}</p></div></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card"><div class="card-body"><h5>Conflicts</h5><p>${data.conflicts || 0}</p></div></div>
+                    </div>
+                </div>
+            `;
+            container.innerHTML = html;
+        } catch (error) {
+            console.error(error);
+            container.innerHTML = '<div class="empty-state">No reports available</div>';
+        }
+    }
+
+    function loadSettings() {
+        const container = document.getElementById('settingsList');
+        if (container) container.innerHTML = '<div class="empty-state">School settings coming soon</div>';
+    }
+
+    // ==================== EXAM GENERATION ====================
+    window.showExamGenerationModal = function() {
+        const modal = document.getElementById('examGenerationModal');
+        if (!modal) return;
+        modal.style.display = 'block';
+        document.body.style.overflow = 'hidden';
+
+        const previewContainer = document.getElementById('previewContainer');
+        if (previewContainer) previewContainer.style.display = 'none';
+
+        const yearSelect = document.getElementById('examGenAcademicYear');
+        const currentYear = new Date().getFullYear();
+        yearSelect.innerHTML = '';
+        for (let y = 2025; y <= currentYear + 3; y++) {
+            const option = document.createElement('option');
+            option.value = y;
+            option.textContent = `${y}/${y+1}`;
+            yearSelect.appendChild(option);
+        }
+        yearSelect.value = currentYear >= 2025 ? currentYear : 2025;
+
+        const today = new Date();
+        const nextMonday = new Date(today);
+        nextMonday.setDate(today.getDate() + ((1 + 7 - today.getDay()) % 7));
+        const endDate = new Date(nextMonday);
+        endDate.setDate(nextMonday.getDate() + 14);
+        document.getElementById('examGenStartDate').value = nextMonday.toISOString().split('T')[0];
+        document.getElementById('examGenEndDate').value = endDate.toISOString().split('T')[0];
+    };
+
+    window.showExamPreview = async function() {
+        const previewContainer = document.getElementById('previewContainer');
+        previewContainer.style.display = 'block';
+        previewContainer.innerHTML = '<div class="text-center">Loading preview...</div>';
+
+        const payload = {
+            semester: parseInt(document.getElementById('examGenSemester').value),
+            academic_year: parseInt(document.getElementById('examGenAcademicYear').value),
+            start_date: document.getElementById('examGenStartDate').value,
+            end_date: document.getElementById('examGenEndDate').value,
+            exam_type: document.getElementById('examGenType').value,
+            algorithm: document.getElementById('examGenAlgorithm').value,
+            consider_existing: document.getElementById('examGenConsiderExisting').checked,
+            school_id: schoolId,
+            scope_type: 'school'
+        };
+
+        try {
+            const response = await authManager.authenticatedFetch('/api/timetables/generate/preview/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || 'Preview failed');
+            }
+
+            let statsHtml = `
+                <div class="preview-stat"><span>Total Units:</span> ${data.total_units}</div>
+                <div class="preview-stat"><span>Total Lecturers:</span> ${data.total_lecturers}</div>
+                <div class="preview-stat"><span>Total Venues:</span> ${data.total_venues}</div>
+            `;
+            if (data.units_without_lecturer > 0) {
+                statsHtml += `<div class="preview-stat warning"><span>Units without lecturer:</span> ${data.units_without_lecturer}</div>`;
+            }
+
+            let unitsHtml = '';
+            (data.sample_units || []).forEach(u => {
+                unitsHtml += `<div class="small mb-1">${escapeHtml(u.code)} - ${escapeHtml(u.name)}${!u.has_lecturer ? ' <span class="text-danger">(No lecturer)</span>' : ''}</div>`;
+            });
+            if (!unitsHtml) unitsHtml = '<div class="small">No units found</div>';
+
+            let lecturersHtml = '';
+            (data.sample_lecturers || []).forEach(l => {
+                lecturersHtml += `<div class="small mb-1">${escapeHtml(l.name)} (${l.teachable_units} units)</div>`;
+            });
+            if (!lecturersHtml) lecturersHtml = '<div class="small">No lecturers found</div>';
+
+            const messageHtml = `<div class="small">${escapeHtml(data.message)}</div>`;
+
+            previewContainer.innerHTML = `
+                <h5>Preview Data</h5>
+                <div class="mb-2">${statsHtml}</div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>Sample Units (first 5)</strong>
+                        <div class="sample-list">${unitsHtml}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Sample Lecturers (first 5)</strong>
+                        <div class="sample-list">${lecturersHtml}</div>
+                    </div>
+                </div>
+                <div class="text-muted small mt-2">${messageHtml}</div>
+            `;
+        } catch (error) {
+            previewContainer.innerHTML = `<div class="alert alert-danger">${escapeHtml(error.message)}</div>`;
+            safeShowToast(error.message, 'danger');
+        }
+    };
+
+    window.generateExamTimetable = async function() {
+        const payload = {
+            semester: parseInt(document.getElementById('examGenSemester').value),
+            academic_year: parseInt(document.getElementById('examGenAcademicYear').value),
+            start_date: document.getElementById('examGenStartDate').value,
+            end_date: document.getElementById('examGenEndDate').value,
+            exam_type: document.getElementById('examGenType').value,
+            algorithm: document.getElementById('examGenAlgorithm').value,
+            consider_existing: document.getElementById('examGenConsiderExisting').checked,
+            school_id: schoolId,
+            scope_type: 'school'
+        };
+
+        const btn = document.getElementById('examGenerateBtn');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Generating...';
+        }
+
+        try {
+            const response = await authManager.authenticatedFetch('/api/deans/generate-exam/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'Generation failed');
+            }
+            safeShowToast('Exam timetable generation started!', 'success');
+            window.closeModal('examGenerationModal');
+        } catch (error) {
+            safeShowToast(error.message, 'danger');
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Generate';
+            }
+        }
+    };
+
+    // ==================== MODAL HANDLERS ====================
+    window.showAddDepartmentModal = function() {
+        const modal = document.getElementById('addDepartmentModal');
+        if (modal) {
+            modal.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+            loadLecturersForHOD();
+        }
+    };
+    window.showSchoolEventModal = function() {
+        const modal = document.getElementById('schoolEventModal');
+        if (modal) {
+            modal.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+            loadVenuesForEvent();
+        }
+    };
+    window.showBroadcastModal = function() {
+        const modal = document.getElementById('broadcastModal');
+        if (modal) {
+            modal.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+    };
+
+    async function loadLecturersForHOD() {
+        const select = document.getElementById('deptHOD');
+        if (!select) return;
+        select.innerHTML = '<option value="">Loading...</option>';
+        try {
+            const response = await authManager.authenticatedFetch('/api/lecturers/');
+            if (!response.ok) throw new Error('Failed to load lecturers');
+            const data = await response.json();
+            select.innerHTML = '<option value="">Select HOD</option>';
+            (data.results || data).forEach(l => {
+                const name = l.full_name || (l.user?.full_name) || l.email;
+                select.innerHTML += `<option value="${l.id}">${escapeHtml(name)}</option>`;
+            });
+        } catch (error) {
+            console.error(error);
+            select.innerHTML = '<option value="">Error loading lecturers</option>';
+        }
+    }
+
+    async function loadVenuesForEvent() {
+        const select = document.getElementById('eventVenue');
+        if (!select) return;
+        select.innerHTML = '<option value="">Loading...</option>';
+        try {
+            const response = await authManager.authenticatedFetch('/api/venues/');
+            if (!response.ok) throw new Error('Failed to load venues');
+            const data = await response.json();
+            select.innerHTML = '<option value="">Select Venue</option>';
+            (data.results || data).forEach(v => {
+                select.innerHTML += `<option value="${v.id}">${escapeHtml(v.name)} (Cap. ${v.capacity})</option>`;
+            });
+        } catch (error) {
+            console.error(error);
+            select.innerHTML = '<option value="">Error loading venues</option>';
+        }
+    }
+
+    // Submit functions (unchanged)
+    window.submitDepartmentForm = async function() {
+        const name = document.getElementById('deptName').value;
+        const code = document.getElementById('deptCode').value;
+        const hodId = document.getElementById('deptHOD').value || null;
+        if (!name || !code) {
+            safeShowToast('Please fill department name and code', 'danger');
+            return;
+        }
+        const data = { name, code, school: schoolId, hod: hodId };
+        const btn = document.querySelector('#addDepartmentModal .btn-primary');
+        btn.disabled = true; btn.textContent = 'Adding...';
+        try {
+            const response = await authManager.authenticatedFetch('/api/departments/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            if (!response.ok) throw new Error('Failed to add department');
+            safeShowToast('Department added successfully', 'success');
+            window.closeModal('addDepartmentModal');
+            refreshDashboard();
+        } catch (error) {
+            safeShowToast(error.message, 'danger');
+        } finally {
+            btn.disabled = false; btn.textContent = 'Add Department';
+        }
+    };
+
+    window.submitSchoolEvent = async function() {
+        const title = document.getElementById('eventTitle').value;
+        const eventType = document.getElementById('eventType').value;
+        const start = document.getElementById('eventStartDate').value;
+        const end = document.getElementById('eventEndDate').value;
+        const venueId = document.getElementById('eventVenue').value;
+        const description = document.getElementById('eventDescription').value;
+        if (!title || !eventType || !start || !end || !venueId) {
+            safeShowToast('Please fill all required fields', 'danger');
+            return;
+        }
+        const data = {
+            title,
+            event_type: eventType,
+            start_datetime: start,
+            end_datetime: end,
+            venue: venueId,
+            school: schoolId,
+            description
+        };
+        const btn = document.querySelector('#schoolEventModal .btn-primary');
+        btn.disabled = true; btn.textContent = 'Adding...';
+        try {
+            const response = await authManager.authenticatedFetch('/api/events/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            if (!response.ok) throw new Error('Failed to add event');
+            safeShowToast('Event added successfully', 'success');
+            window.closeModal('schoolEventModal');
+            refreshDashboard();
+        } catch (error) {
+            safeShowToast(error.message, 'danger');
+        } finally {
+            btn.disabled = false; btn.textContent = 'Add Event';
+        }
+    };
+
+    window.submitBroadcast = async function() {
+        const title = document.getElementById('broadcastTitle').value;
+        const message = document.getElementById('broadcastMessage').value;
+        const audience = Array.from(document.getElementById('broadcastAudience').selectedOptions).map(opt => opt.value);
+        const channels = {
+            email: document.getElementById('broadcastEmail').checked,
+            sms: document.getElementById('broadcastSMS').checked
+        };
+        if (!title || !message || audience.length === 0) {
+            safeShowToast('Please fill all fields', 'danger');
+            return;
+        }
+        const data = { title, message, audience, channels, school: schoolId };
+        const btn = document.querySelector('#broadcastModal .btn-primary');
+        btn.disabled = true; btn.textContent = 'Sending...';
+        try {
+            const response = await authManager.authenticatedFetch('/api/notifications/broadcast/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            if (!response.ok) throw new Error('Failed to send notice');
+            safeShowToast('Notice sent successfully', 'success');
+            window.closeModal('broadcastModal');
+        } catch (error) {
+            safeShowToast(error.message, 'danger');
+        } finally {
+            btn.disabled = false; btn.textContent = 'Send Notice';
+        }
+    };
+
+    // ==================== SECTION SWITCHING ====================
+    window.switchSection = function(sectionId) {
+        if (typeof window.switchDashboardSection === 'function') {
+            window.switchDashboardSection(sectionId);
+        } else {
+            document.querySelectorAll('.dashboard-section').forEach(s => s.classList.remove('active'));
+            const section = document.getElementById(sectionId);
+            if (section) section.classList.add('active');
+        }
+        switch (sectionId) {
+            case 'departments': loadDepartmentsList(); break;
+            case 'lecturers': loadLecturersList(); break;
+            case 'students': loadStudentsList(); break;
+            case 'units': loadUnitsList(); break;
+            case 'grades': loadGradesList(); break;
+            case 'requests': loadRequestsList(); break;
+            case 'fullTimetable': loadFullTimetable(); break;
+            case 'timetables': loadSchoolTimetables(); break;
+            case 'reports': loadSchoolReports(); break;
+            case 'settings': loadSettings(); break;
+        }
+    };
+
+    // ==================== OTHER ACTIONS ====================
+    window.generateSchoolTimetable = function() {
+        window.location.href = '/timetable/generate/';
+    };
+    window.generateSchoolReport = function() {
+        window.location.href = '/reports/';
+    };
+    window.viewSchoolReports = function() {
+        window.switchSection('reports');
+    };
+    window.changeFullTimetableView = function(view) {
+        currentView = view;
+        const daySelector = document.getElementById('daySelector');
+        if (daySelector) {
+            daySelector.style.display = view === 'day' ? 'inline-block' : 'none';
+        }
+        if (allSlots && allSlots.length) {
+            renderTimetableByView();
+        } else {
+            loadFullTimetable();
+        }
+    };
+    window.exportFullTimetable = function() {
+        safeShowToast('Export feature coming soon', 'info');
+    };
+    window.showGenerateTimetableModal = function() {
+        window.location.href = '/timetable/generate/';
+    };
+
+    // ==================== INIT ====================
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof authManager === 'undefined' || !authManager.isAuthenticated()) {
+            window.location.href = '/login/';
+            return;
+        }
+        refreshDashboard();
+
+        const daySelector = document.getElementById('daySelector');
+        if (daySelector) {
+            daySelector.addEventListener('change', function() {
+                if (currentView === 'day') {
+                    renderTimetableByView();
+                }
+            });
+        }
+
+        const prevBtn = document.getElementById('prevWeekBtn');
+        const nextBtn = document.getElementById('nextWeekBtn');
+        if (prevBtn) {
+            prevBtn.addEventListener('click', () => {
+                if (currentWeek > 1) {
+                    currentWeek--;
+                    const weekDisplay = document.getElementById('weekDisplay');
+                    if (weekDisplay) weekDisplay.textContent = `Week ${currentWeek}`;
+                    renderTimetableByView();
+                } else {
+                    safeShowToast('Already at first week', 'info');
+                }
+            });
+        }
+        if (nextBtn) {
+            nextBtn.addEventListener('click', () => {
+                if (currentWeek < totalWeeks) {
+                    currentWeek++;
+                    const weekDisplay = document.getElementById('weekDisplay');
+                    if (weekDisplay) weekDisplay.textContent = `Week ${currentWeek}`;
+                    renderTimetableByView();
+                } else {
+                    safeShowToast('Already at last week', 'info');
+                }
+            });
+        }
+    });
+
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('modal-overlay')) {
+            document.querySelectorAll('.modal').forEach(m => {
+                m.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            });
+        }
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.modal').forEach(m => {
+                m.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            });
+        }
+    });
+</script>
+{% endblock %}

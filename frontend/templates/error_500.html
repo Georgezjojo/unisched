@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Server Error · UniSched AI{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6 text-center">
+            <!-- Large error code in danger color -->
+            <div class="display-1 fw-bold text-danger opacity-50 mb-3">500</div>
+            
+            <!-- Error title -->
+            <h2 class="display-5 fw-semibold mb-3">Internal Server Error</h2>
+            
+            <!-- Error message -->
+            <p class="lead text-muted mb-4">
+                Something went wrong on our end. Please try again later.
+            </p>
+            
+            <!-- Action buttons -->
+            <div class="d-flex gap-3 justify-content-center">
+                <a href="/" class="btn btn-primary btn-lg px-4">
+                    <i class="fas fa-home me-2"></i>Go to Homepage
+                </a>
+                <a href="/contact/" class="btn btn-outline-secondary btn-lg px-4">
+                    <i class="fas fa-envelope me-2"></i>Contact Support
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

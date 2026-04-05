@@ -1,0 +1,38 @@
+# Python
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+*.pdb
+
+# Virtual environments
+venv/
+backend/venv/
+*.env
+.env
+.env.*
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+/staticfiles
+/backend/staticfiles
+/media
+*.sqlite3
+
+# IDEs and editors
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Packaging
+build/
+dist/
+*.egg-info/
+
+# OS files
+Thumbs.db
+ehthumbs.db
+Desktop.ini

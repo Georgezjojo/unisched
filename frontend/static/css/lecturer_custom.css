@@ -1,0 +1,282 @@
+/* ========== LECTURER DASHBOARD CUSTOM STYLES ========== */
+
+/* Schedule items (used in daily schedule) */
+.lecturer-dashboard .schedule-item {
+    display: flex;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+    transition: var(--transition);
+    border-radius: var(--border-radius);
+}
+
+.lecturer-dashboard .schedule-item:hover {
+    background: #f8f9fa;
+    transform: translateX(4px);
+}
+
+.lecturer-dashboard .schedule-time {
+    min-width: 120px;
+    font-weight: 600;
+    color: var(--primary);
+    font-size: 0.9rem;
+}
+
+.lecturer-dashboard .schedule-details {
+    flex: 1;
+}
+
+.lecturer-dashboard .schedule-details h5 {
+    margin: 0 0 0.25rem 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.lecturer-dashboard .schedule-details p {
+    margin: 0;
+    color: var(--gray);
+    font-size: 0.85rem;
+}
+
+.lecturer-dashboard .schedule-status {
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.lecturer-dashboard .status-upcoming {
+    background: rgba(6, 214, 160, 0.15);
+    color: var(--success);
+}
+
+.lecturer-dashboard .status-ongoing {
+    background: rgba(255, 183, 3, 0.15);
+    color: var(--warning);
+}
+
+.lecturer-dashboard .status-completed {
+    background: rgba(108, 117, 125, 0.15);
+    color: var(--gray);
+}
+
+/* Units grid (teaching units) */
+.lecturer-dashboard .units-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1rem;
+}
+
+.lecturer-dashboard .unit-card {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 16px;
+    box-shadow: var(--box-shadow);
+    transition: var(--transition);
+    border: 1px solid #f0f0f0;
+    cursor: pointer;
+}
+
+.lecturer-dashboard .unit-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+    border-color: var(--primary);
+}
+
+.lecturer-dashboard .unit-card h4 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.lecturer-dashboard .unit-code {
+    color: var(--primary);
+    font-weight: 500;
+    font-size: 0.85rem;
+}
+
+.lecturer-dashboard .unit-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #f0f0f0;
+    color: var(--gray);
+    font-size: 0.85rem;
+}
+
+/* Workload progress bar */
+.lecturer-dashboard .workload-progress {
+    margin-top: 1rem;
+}
+
+.lecturer-dashboard .progress-info {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--gray);
+}
+
+.lecturer-dashboard .progress-info strong {
+    color: var(--dark);
+}
+
+.lecturer-dashboard .progress {
+    height: 8px;
+    background: #e9ecef;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 0.25rem;
+}
+
+.lecturer-dashboard .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    transition: width 0.3s ease;
+    border-radius: 4px;
+}
+
+.lecturer-dashboard .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: var(--gray);
+}
+
+/* Quick actions (if used inside lecturer dashboard) */
+.lecturer-dashboard .quick-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+}
+
+.lecturer-dashboard .action-btn {
+    background: white;
+    border: 1px solid #f0f0f0;
+    border-radius: 12px;
+    padding: 1rem 0.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.lecturer-dashboard .action-btn:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+    border-color: var(--primary);
+}
+
+.lecturer-dashboard .action-btn i {
+    font-size: 1.8rem;
+    color: var(--primary);
+}
+
+.lecturer-dashboard .action-btn span {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--dark);
+}
+
+/* Announcements list */
+.lecturer-dashboard .announcements {
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.lecturer-dashboard .announcement-item {
+    padding: 0.75rem;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.lecturer-dashboard .announcement-item:last-child {
+    border-bottom: none;
+}
+
+.lecturer-dashboard .announcement-item h5 {
+    margin: 0 0 0.25rem 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.lecturer-dashboard .announcement-item p {
+    margin: 0 0 0.25rem 0;
+    color: var(--gray);
+    font-size: 0.8rem;
+}
+
+.lecturer-dashboard .announcement-item small {
+    color: var(--gray);
+    font-size: 0.7rem;
+}
+
+/* Upcoming classes list */
+.lecturer-dashboard .upcoming-classes {
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.lecturer-dashboard .class-item {
+    padding: 0.75rem;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.lecturer-dashboard .class-item:hover {
+    background: #f8f9fa;
+}
+
+.lecturer-dashboard .class-item:last-child {
+    border-bottom: none;
+}
+
+.lecturer-dashboard .class-time {
+    font-weight: 600;
+    color: var(--primary);
+    font-size: 0.85rem;
+}
+
+.lecturer-dashboard .class-details h5 {
+    margin: 0.25rem 0;
+    font-size: 0.9rem;
+}
+
+.lecturer-dashboard .class-details p {
+    margin: 0;
+    color: var(--gray);
+    font-size: 0.8rem;
+}
+
+/* Responsive tweaks */
+@media (max-width: 768px) {
+    .lecturer-dashboard .schedule-item {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .lecturer-dashboard .schedule-time {
+        min-width: 100%;
+    }
+    .lecturer-dashboard .schedule-status {
+        margin-left: auto;
+    }
+    .lecturer-dashboard .units-grid {
+        grid-template-columns: 1fr;
+    }
+    .lecturer-dashboard .quick-actions {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 576px) {
+    .lecturer-dashboard .quick-actions {
+        grid-template-columns: 1fr;
+    }
+}

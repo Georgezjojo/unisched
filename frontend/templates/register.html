@@ -1,0 +1,520 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Register · UniSched AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ========== ENHANCED STYLES ========== */
+    .register-wrapper {
+        background: linear-gradient(135deg, #f5f7fa 0%, #e9edf2 100%);
+        min-height: calc(100vh - 200px);
+        padding: 2rem 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .register-card {
+        max-width: 700px;
+        width: 100%;
+        background: white;
+        border-radius: 32px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        animation: fadeInUp 0.6s ease-out;
+    }
+    .register-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 30px 60px rgba(0,0,0,0.15);
+    }
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .register-header {
+        background: linear-gradient(145deg, var(--primary), var(--secondary));
+        padding: 2rem;
+        text-align: center;
+        color: white;
+    }
+    .register-header h2 {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        letter-spacing: -0.5px;
+    }
+    .register-header p {
+        font-size: 1rem;
+        opacity: 0.9;
+        margin: 0;
+    }
+    .register-body {
+        padding: 2rem;
+    }
+    .form-group {
+        margin-bottom: 1.25rem;
+    }
+    .form-label {
+        font-weight: 600;
+        color: var(--dark);
+        margin-bottom: 0.5rem;
+    }
+    .help-text {
+        font-size: 0.75rem;
+        color: var(--gray);
+        margin-top: 0.25rem;
+    }
+    .input-group {
+        position: relative;
+    }
+    .input-group .form-control {
+        padding-right: 3rem;
+    }
+    .password-toggle {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: var(--gray);
+        cursor: pointer;
+        font-size: 1.1rem;
+        transition: color 0.2s;
+        z-index: 10;
+    }
+    .password-toggle:hover {
+        color: var(--primary);
+    }
+    .btn-register {
+        width: 100%;
+        padding: 0.875rem;
+        font-weight: 600;
+        font-size: 1rem;
+        background: linear-gradient(145deg, var(--primary), var(--secondary));
+        border: none;
+        border-radius: 40px;
+        transition: all 0.3s;
+        box-shadow: 0 8px 20px rgba(67,97,238,0.3);
+        margin-top: 1rem;
+    }
+    .btn-register:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 28px rgba(67,97,238,0.5);
+    }
+    .role-fields {
+        display: none;
+        animation: fadeIn 0.3s ease;
+    }
+    .role-fields.active {
+        display: block;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .text-center a {
+        color: var(--primary);
+        font-weight: 500;
+        text-decoration: none;
+    }
+    .text-center a:hover {
+        text-decoration: underline;
+    }
+    @media (max-width: 768px) {
+        .register-header {
+            padding: 1.5rem;
+        }
+        .register-header h2 {
+            font-size: 1.5rem;
+        }
+        .register-body {
+            padding: 1.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="register-wrapper">
+    <div class="register-card">
+        <div class="register-header">
+            <h2>Welcome to UniSched AI</h2>
+            <p>Join the smart timetable management system</p>
+        </div>
+        <div class="register-body">
+            <form id="registerForm" method="post" action="/api/auth/register/">
+                {% csrf_token %}
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="firstName" class="form-label">First Name</label>
+                        <input type="text" class="form-control" id="firstName" name="first_name" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="lastName" class="form-label">Last Name</label>
+                        <input type="text" class="form-control" id="lastName" name="last_name" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email Address</label>
+                    <input type="email" class="form-control" id="email" name="email" required>
+                    <div class="help-text">We'll use this for login and notifications.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <div class="input-group">
+                        <input type="password" class="form-control" id="password" name="password" required>
+                        <button type="button" class="password-toggle" data-target="password">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <div class="help-text">At least 8 characters, not entirely numeric.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="confirmPassword" class="form-label">Confirm Password</label>
+                    <div class="input-group">
+                        <input type="password" class="form-control" id="confirmPassword" name="confirm_password" required>
+                        <button type="button" class="password-toggle" data-target="confirmPassword">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="role" class="form-label">Role</label>
+                    <select class="form-select" id="role" name="role" required>
+                        <option value="student">Student</option>
+                        <option value="lecturer">Lecturer</option>
+                        <option value="hod">Head of Department (HOD)</option>
+                        <option value="dean">Dean</option>
+                        <option value="university_timetabler">University Timetabler</option>
+                    </select>
+                    <div class="help-text">Select your role in the university.</div>
+                </div>
+
+                <!-- Student fields -->
+                <div id="student-fields" class="role-fields">
+                    <div class="mb-3">
+                        <label for="admissionNumber" class="form-label">Admission Number</label>
+                        <input type="text" class="form-control" id="admissionNumber" name="admission_number">
+                    </div>
+                    <div class="mb-3">
+                        <label for="course" class="form-label">Course</label>
+                        <select class="form-select" id="course" name="course_id">
+                            <option value="">Select Course</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="yearOfStudy" class="form-label">Year of Study</label>
+                        <select class="form-select" id="yearOfStudy" name="year_of_study">
+                            <option value="1">Year 1</option>
+                            <option value="2">Year 2</option>
+                            <option value="3">Year 3</option>
+                            <option value="4">Year 4</option>
+                            <option value="5">Year 5</option>
+                            <option value="6">Year 6</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Staff fields (Lecturer/HOD) -->
+                <div id="staff-fields" class="role-fields">
+                    <div class="mb-3">
+                        <label for="school" class="form-label">School</label>
+                        <select class="form-select" id="school" name="school_id">
+                            <option value="">Select School</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="department" class="form-label">Department</label>
+                        <select class="form-select" id="department" name="department_id">
+                            <option value="">Select Department</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="title-field">
+                        <label for="title" class="form-label">Title (optional)</label>
+                        <input type="text" class="form-control" id="title" name="title" placeholder="e.g., Dr., Prof., Mr., Ms.">
+                    </div>
+                    <div class="mb-3" id="staffId-field">
+                        <label for="staffId" class="form-label">Staff ID (optional)</label>
+                        <input type="text" class="form-control" id="staffId" name="staff_id">
+                    </div>
+                    <div class="mb-3" id="specialization-field">
+                        <label for="specialization" class="form-label">Specialization (optional)</label>
+                        <input type="text" class="form-control" id="specialization" name="specialization">
+                    </div>
+                    <div class="mb-3" id="officeLocation-field">
+                        <label for="officeLocation" class="form-label">Office Location (optional)</label>
+                        <input type="text" class="form-control" id="officeLocation" name="office_location">
+                    </div>
+                </div>
+
+                <!-- University Timetabler fields (only school, no department) -->
+                <div id="university-timetabler-fields" class="role-fields">
+                    <div class="mb-3">
+                        <label for="uni-school" class="form-label">School</label>
+                        <select class="form-select" id="uni-school" name="school_id">
+                            <option value="">Select School</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Dean fields (only school) -->
+                <div id="dean-fields" class="role-fields">
+                    <div class="mb-3">
+                        <label for="dean-school" class="form-label">School</label>
+                        <select class="form-select" id="dean-school" name="school_id">
+                            <option value="">Select School</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-register">Create Account</button>
+            </form>
+
+            <div class="text-center mt-4">
+                <p>Already have an account? <a href="{% url 'login' %}">Login here</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // ========== PASSWORD TOGGLE ==========
+        const toggleButtons = document.querySelectorAll('.password-toggle');
+        toggleButtons.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                const targetId = this.getAttribute('data-target');
+                const input = document.getElementById(targetId);
+                if (input) {
+                    const type = input.getAttribute('type') === 'password' ? 'text' : 'password';
+                    input.setAttribute('type', type);
+                    const icon = this.querySelector('i');
+                    icon.classList.toggle('fa-eye');
+                    icon.classList.toggle('fa-eye-slash');
+                }
+            });
+        });
+
+        // Load courses and schools in parallel
+        Promise.all([loadCourses(), loadSchools()])
+            .catch(err => console.error('Error loading initial data:', err));
+
+        // Role change handler
+        const roleSelect = document.getElementById('role');
+        roleSelect.addEventListener('change', toggleRoleFields);
+
+        // School selection for staff (filter departments)
+        const schoolSelect = document.getElementById('school');
+        const departmentSelect = document.getElementById('department');
+
+        function loadDepartments(schoolId, targetSelect) {
+            if (!schoolId) {
+                targetSelect.innerHTML = '<option value="">Select Department</option>';
+                return;
+            }
+            fetch(`/api/departments/?school_id=${schoolId}`)
+                .then(res => res.json())
+                .then(data => {
+                    const departments = data.results || data;
+                    targetSelect.innerHTML = '<option value="">Select Department</option>';
+                    departments.forEach(dept => {
+                        const opt = document.createElement('option');
+                        opt.value = dept.id;
+                        opt.textContent = dept.name;
+                        targetSelect.appendChild(opt);
+                    });
+                })
+                .catch(err => console.error('Error loading departments:', err));
+        }
+
+        if (schoolSelect) {
+            schoolSelect.addEventListener('change', () => {
+                loadDepartments(schoolSelect.value, departmentSelect);
+            });
+        }
+
+        // Function to load courses – handles paginated response
+        function loadCourses() {
+            return fetch('/api/courses/')
+                .then(res => {
+                    if (!res.ok) throw new Error('Failed to load courses');
+                    return res.json();
+                })
+                .then(data => {
+                    const courses = data.results || data;
+                    const courseSelect = document.getElementById('course');
+                    if (courseSelect) {
+                        courseSelect.innerHTML = '<option value="">Select Course</option>';
+                        courses.forEach(course => {
+                            const opt = document.createElement('option');
+                            opt.value = course.id;
+                            opt.textContent = `${course.code} - ${course.name}`;
+                            courseSelect.appendChild(opt);
+                        });
+                    }
+                })
+                .catch(err => console.error('Error loading courses:', err));
+        }
+
+        // Function to load schools – handles paginated response
+        function loadSchools() {
+            return fetch('/api/schools/')
+                .then(res => {
+                    if (!res.ok) throw new Error('Failed to load schools');
+                    return res.json();
+                })
+                .then(data => {
+                    const schools = data.results || data;
+                    const schoolSelect = document.getElementById('school');
+                    const deanSchoolSelect = document.getElementById('dean-school');
+                    const uniSchoolSelect = document.getElementById('uni-school');
+
+                    const populateSelect = (select) => {
+                        if (!select) return;
+                        select.innerHTML = '<option value="">Select School</option>';
+                        schools.forEach(school => {
+                            const opt = document.createElement('option');
+                            opt.value = school.id;
+                            opt.textContent = school.name;
+                            select.appendChild(opt);
+                        });
+                    };
+
+                    populateSelect(schoolSelect);
+                    populateSelect(deanSchoolSelect);
+                    populateSelect(uniSchoolSelect);
+                })
+                .catch(err => console.error('Error loading schools:', err));
+        }
+
+        function toggleRoleFields() {
+            const role = roleSelect.value;
+            // Hide all groups
+            document.getElementById('student-fields').classList.remove('active');
+            document.getElementById('staff-fields').classList.remove('active');
+            document.getElementById('university-timetabler-fields').classList.remove('active');
+            document.getElementById('dean-fields').classList.remove('active');
+
+            // Remove required attributes from all role-specific fields
+            document.getElementById('admissionNumber').required = false;
+            document.getElementById('course').required = false;
+            document.getElementById('yearOfStudy').required = false;
+            document.getElementById('school').required = false;
+            document.getElementById('department').required = false;
+            document.getElementById('uni-school').required = false;
+            document.getElementById('dean-school').required = false;
+
+            if (role === 'student') {
+                document.getElementById('student-fields').classList.add('active');
+                document.getElementById('admissionNumber').required = true;
+                document.getElementById('course').required = true;
+                document.getElementById('yearOfStudy').required = true;
+            } else if (role === 'lecturer' || role === 'hod') {
+                document.getElementById('staff-fields').classList.add('active');
+                document.getElementById('school').required = true;
+                document.getElementById('department').required = true;
+            } else if (role === 'university_timetabler') {
+                document.getElementById('university-timetabler-fields').classList.add('active');
+                document.getElementById('uni-school').required = true;
+            } else if (role === 'dean') {
+                document.getElementById('dean-fields').classList.add('active');
+                document.getElementById('dean-school').required = true;
+            }
+        }
+
+        // Initial trigger
+        toggleRoleFields();
+
+        // Handle form submission
+        const form = document.getElementById('registerForm');
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const formData = new FormData(form);
+            const password = formData.get('password');
+            const confirm = document.getElementById('confirmPassword').value;
+            if (password !== confirm) {
+                window.showToast('Passwords do not match', 'danger');
+                return;
+            }
+
+            // Prepare JSON data
+            const data = {
+                email: formData.get('email'),
+                password: password,
+                first_name: formData.get('first_name'),
+                last_name: formData.get('last_name'),
+                role: formData.get('role')
+            };
+
+            // Add role-specific fields
+            const role = data.role;
+            if (role === 'student') {
+                data.admission_number = formData.get('admission_number');
+                data.course_id = parseInt(formData.get('course_id'));
+                data.year_of_study = parseInt(formData.get('year_of_study'));
+            } else if (role === 'lecturer' || role === 'hod') {
+                data.school_id = parseInt(formData.get('school_id'));
+                data.department_id = parseInt(formData.get('department_id'));
+                if (formData.get('title')) data.title = formData.get('title');
+                if (formData.get('staff_id')) data.staff_id = formData.get('staff_id');
+                if (formData.get('specialization')) data.specialization = formData.get('specialization');
+                if (formData.get('office_location')) data.office_location = formData.get('office_location');
+                if (role === 'lecturer' || role === 'hod') {
+                    data.max_weekly_hours = 20; // default
+                }
+            } else if (role === 'university_timetabler') {
+                data.school_id = parseInt(formData.get('school_id'));
+                // No department_id needed
+            } else if (role === 'dean') {
+                data.school_id = parseInt(formData.get('school_id'));
+            }
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const originalText = submitBtn.textContent;
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Creating account...';
+
+            try {
+                const response = await fetch('/api/auth/register/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data),
+                    credentials: 'include'
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    window.showToast(result.message || 'Registration successful! Please log in.', 'success');
+                    setTimeout(() => {
+                        window.location.href = '/login/';
+                    }, 2000);
+                } else {
+                    window.showToast(result.error || result.message || 'Registration failed', 'danger');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = originalText;
+                }
+            } catch (error) {
+                console.error('Registration error:', error);
+                window.showToast('Network error. Please try again.', 'danger');
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
+            }
+        });
+    });
+</script>
+{% endblock %}

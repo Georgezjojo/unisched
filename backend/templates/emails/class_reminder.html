@@ -1,0 +1,62 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Class Reminder - {{ unit.unit_name }}{% endblock %}
+
+{% block content %}
+<h2>Class Reminder ⏰</h2>
+
+<p>Dear {{ user.first_name }},</p>
+
+<p>This is a reminder for your upcoming class.</p>
+
+<div class="info-box">
+    <h3>Class Details</h3>
+    <div class="timetable-entry">
+        <div class="timetable-time">
+            {{ slot.day_of_week }} • {{ slot.start_time|time:"g:i A" }} - {{ slot.end_time|time:"g:i A" }}
+        </div>
+        <div><strong>{{ unit.unit_code }}: {{ unit.unit_name }}</strong></div>
+        <div class="timetable-details">
+            <strong>Lecturer:</strong> {{ slot.lecturer.full_name }}<br>
+            <strong>Venue:</strong> {{ slot.venue.name }} ({{ slot.venue.code }})<br>
+            <strong>Type:</strong> {{ slot.get_slot_type_display }}<br>
+            {% if slot.week_number %}
+            <strong>Week:</strong> {{ slot.week_number }}<br>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="warning-box">
+    <p><strong>⏰ Reminder:</strong> Class starts in <strong>{{ minutes_before }} minutes</strong>.</p>
+    <p>Please ensure you arrive on time with any required materials.</p>
+</div>
+
+<h3>Venue Information</h3>
+<ul>
+    <li><strong>Location:</strong> {{ slot.venue.name }}</li>
+    <li><strong>Building:</strong> {{ slot.venue.building|default:"Main Campus" }}</li>
+    {% if slot.venue.has_projector %}
+    <li>✅ Projector available</li>
+    {% endif %}
+    {% if slot.venue.has_computers %}
+    <li>✅ Computers available</li>
+    {% endif %}
+</ul>
+
+{% if unit.course_materials_url %}
+<p>
+    <strong>Course Materials:</strong> 
+    <a href="{{ unit.course_materials_url }}">Access materials here</a>
+</p>
+{% endif %}
+
+<p style="text-align: center; margin-top: 30px;">
+    <a href="https://timetable.university.edu/timetable" class="button">View Full Timetable</a>
+</p>
+
+<p><em>This is an automated reminder. Please do not reply to this email.</em></p>
+
+<p>Best regards,<br>
+<strong>University Timetable System</strong></p>
+{% endblock %}

@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}My Profile · UniSched AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-card {
+        max-width: 600px;
+        margin: 2rem auto;
+        background: white;
+        border-radius: 28px;
+        box-shadow: 0 30px 60px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+    .profile-header {
+        background: linear-gradient(145deg, var(--primary), var(--secondary));
+        padding: 2rem;
+        text-align: center;
+        color: white;
+    }
+    .profile-avatar {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        border: 4px solid white;
+        margin: 0 auto 1rem;
+        background-size: cover;
+        background-position: center;
+        background-color: #fff;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: var(--primary);
+    }
+    .profile-name {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+    }
+    .profile-role {
+        font-size: 1rem;
+        opacity: 0.9;
+    }
+    .profile-body {
+        padding: 2rem;
+    }
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    .info-label {
+        color: var(--gray);
+        font-weight: 500;
+    }
+    .info-value {
+        font-weight: 600;
+        color: var(--dark);
+    }
+    .btn-edit {
+        background: linear-gradient(145deg, var(--primary), var(--secondary));
+        color: white;
+        border: none;
+        border-radius: 40px;
+        padding: 0.75rem 2rem;
+        font-weight: 600;
+        transition: all 0.3s;
+        box-shadow: 0 8px 20px rgba(67,97,238,0.3);
+        display: inline-block;
+        text-decoration: none;
+        margin-right: 0.5rem;
+    }
+    .btn-edit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 28px rgba(67,97,238,0.5);
+        color: white;
+    }
+    .btn-outline-danger {
+        border-radius: 40px;
+        padding: 0.75rem 2rem;
+        font-weight: 600;
+    }
+    .academic-section {
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 2px solid #f0f0f0;
+    }
+    .academic-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 0.75rem;
+        color: var(--primary);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="profile-card">
+        <div class="profile-header">
+            <div class="profile-avatar" id="profileAvatar">U</div>
+            <div class="profile-name" id="profileName">Loading...</div>
+            <div class="profile-role" id="profileRole">Loading...</div>
+        </div>
+        <div class="profile-body">
+            <!-- Personal Information -->
+            <div class="info-row">
+                <span class="info-label">Email</span>
+                <span class="info-value" id="profileEmail">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Username</span>
+                <span class="info-value" id="profileUsername">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">First Name</span>
+                <span class="info-value" id="profileFirstName">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Last Name</span>
+                <span class="info-value" id="profileLastName">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Phone</span>
+                <span class="info-value" id="profilePhone">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Role</span>
+                <span class="info-value" id="profileRoleText">-</span>
+            </div>
+            <!-- Admission Number (student only) -->
+            <div class="info-row" id="admissionRow" style="display: none;">
+                <span class="info-label">Admission No.</span>
+                <span class="info-value" id="profileAdmission">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Member Since</span>
+                <span class="info-value" id="memberSince">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Last Login</span>
+                <span class="info-value" id="lastLogin">-</span>
+            </div>
+
+            <!-- Academic/Professional Information (role‑specific) -->
+            <div id="academicInfoContainer" style="display: none;" class="academic-section">
+                <div class="academic-title" id="academicTitle"></div>
+                <div id="academicInfoContent"></div>
+            </div>
+
+            <!-- Account Actions -->
+            <div class="text-center mt-4 d-flex flex-wrap justify-content-center gap-2">
+                <a href="{% url 'edit_profile' %}" class="btn-edit">
+                    <i class="fas fa-edit me-2"></i>Edit Profile
+                </a>
+                <a href="{% url 'change_password' %}" class="btn btn-outline-primary btn-edit" style="background: transparent; box-shadow: none;">
+                    <i class="fas fa-key me-2"></i>Change Password
+                </a>
+                <a href="{% url 'notification_settings' %}" class="btn btn-outline-primary btn-edit" style="background: transparent; box-shadow: none;">
+                    <i class="fas fa-bell me-2"></i>Notifications
+                </a>
+                <button class="btn btn-outline-danger btn-edit" onclick="deactivateAccount()" style="background: transparent; box-shadow: none;">
+                    <i class="fas fa-ban me-2"></i>Deactivate
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Toast fallback
+if (typeof window.showToast !== 'function') {
+    window.showToast = function(message, type) {
+        console.log(`Toast [${type}]: ${message}`);
+        alert(message);
+    };
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadProfile();
+});
+
+async function loadProfile() {
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/login/';
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/users/profile/', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+
+            // Helper to safely get nested property
+            const getNested = (obj, path, defaultValue = '-') => {
+                return path.split('.').reduce((o, key) => (o && o[key] !== undefined) ? o[key] : defaultValue, obj);
+            };
+
+            // Set text content
+            const setText = (id, value) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = (value !== undefined && value !== null) ? value : '-';
+            };
+
+            // Full name
+            const fullName = (data.first_name || '') + ' ' + (data.last_name || '');
+            setText('profileName', fullName.trim() || 'User');
+            const roleDisplay = data.role ? data.role.charAt(0).toUpperCase() + data.role.slice(1) : 'User';
+            setText('profileRole', roleDisplay);
+            setText('profileRoleText', roleDisplay);
+
+            // Personal info
+            setText('profileEmail', data.email);
+            setText('profileUsername', data.username);
+            setText('profileFirstName', data.first_name);
+            setText('profileLastName', data.last_name);
+            setText('profilePhone', data.phone_number || 'Not provided');
+
+            // Avatar
+            const avatarDiv = document.getElementById('profileAvatar');
+            if (data.profile_picture) {
+                // Ensure URL is absolute if needed (Django serves media)
+                let picUrl = data.profile_picture;
+                if (picUrl.startsWith('/media/')) {
+                    picUrl = picUrl; // already relative to domain
+                }
+                avatarDiv.style.backgroundImage = `url('${picUrl}')`;
+                avatarDiv.style.backgroundSize = 'cover';
+                avatarDiv.style.backgroundPosition = 'center';
+                avatarDiv.textContent = '';
+            } else {
+                avatarDiv.style.backgroundImage = '';
+                const initials = (data.first_name?.charAt(0) || '') + (data.last_name?.charAt(0) || '');
+                avatarDiv.textContent = initials || 'U';
+            }
+
+            // Admission number (student)
+            const admissionRow = document.getElementById('admissionRow');
+            const admissionNumber = getNested(data, 'admission_number') || getNested(data, 'student_profile.registration_number');
+            if (data.role === 'student' && admissionNumber && admissionNumber !== '-') {
+                admissionRow.style.display = 'flex';
+                setText('profileAdmission', admissionNumber);
+            } else {
+                admissionRow.style.display = 'none';
+            }
+
+            // Role‑specific academic info
+            const academicContainer = document.getElementById('academicInfoContainer');
+            const academicTitle = document.getElementById('academicTitle');
+            const academicContent = document.getElementById('academicInfoContent');
+
+            let html = '';
+            let title = '';
+
+            if (data.role === 'student') {
+                title = 'Academic Information';
+                const courseName = getNested(data, 'course.name') || getNested(data, 'student_profile.course.name') || '-';
+                const year = getNested(data, 'year_of_study') || getNested(data, 'student_profile.year_of_study') || '-';
+                const semester = getNested(data, 'current_semester') || getNested(data, 'student_profile.current_semester') || '-';
+                html = `
+                    <div class="info-row">
+                        <span class="info-label">Course</span>
+                        <span class="info-value">${escapeHtml(courseName)}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Year of Study</span>
+                        <span class="info-value">${escapeHtml(year)}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Current Semester</span>
+                        <span class="info-value">${escapeHtml(semester)}</span>
+                    </div>
+                `;
+            } else if (data.role === 'lecturer') {
+                title = 'Professional Information';
+                const titleName = getNested(data, 'title') || '-';
+                const primaryDept = getNested(data, 'department.name') || getNested(data, 'primary_department') || '-';
+                let departmentsList = [];
+                if (data.departments && Array.isArray(data.departments)) {
+                    departmentsList = data.departments.map(d => d.name);
+                } else if (data.departments_detail && Array.isArray(data.departments_detail)) {
+                    departmentsList = data.departments_detail.map(d => d.department_name);
+                }
+                const allDepts = departmentsList.length ? departmentsList.join(', ') : '-';
+                const specialization = getNested(data, 'specialization') || '-';
+                html = `
+                    <div class="info-row">
+                        <span class="info-label">Title</span>
+                        <span class="info-value">${escapeHtml(titleName)}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Primary Department</span>
+                        <span class="info-value">${escapeHtml(primaryDept)}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">All Departments</span>
+                        <span class="info-value">${escapeHtml(allDepts)}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Specialization</span>
+                        <span class="info-value">${escapeHtml(specialization)}</span>
+                    </div>
+                `;
+            } else if (data.role === 'hod') {
+                title = 'Department Information';
+                const deptName = getNested(data, 'department.name') || getNested(data, 'hod_of.name') || '-';
+                const schoolName = getNested(data, 'department.school.name') || getNested(data, 'hod_of.school.name') || '-';
+                html = `
+                    <div class="info-row">
+                        <span class="info-label">Department</span>
+                        <span class="info-value">${escapeHtml(deptName)}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">School</span>
+                        <span class="info-value">${escapeHtml(schoolName)}</span>
+                    </div>
+                `;
+            } else if (data.role === 'dean') {
+                title = 'School Information';
+                const schoolName = getNested(data, 'school.name') || getNested(data, 'dean_of.name') || '-';
+                const schoolCode = getNested(data, 'school.code') || getNested(data, 'dean_of.code') || '-';
+                html = `
+                    <div class="info-row">
+                        <span class="info-label">School</span>
+                        <span class="info-value">${escapeHtml(schoolName)}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">School Code</span>
+                        <span class="info-value">${escapeHtml(schoolCode)}</span>
+                    </div>
+                `;
+            }
+
+            if (html) {
+                academicContainer.style.display = 'block';
+                academicTitle.textContent = title;
+                academicContent.innerHTML = html;
+            } else {
+                academicContainer.style.display = 'none';
+            }
+
+            // Dates
+            if (data.date_joined) {
+                setText('memberSince', new Date(data.date_joined).toLocaleDateString());
+            }
+            if (data.last_login) {
+                setText('lastLogin', new Date(data.last_login).toLocaleDateString());
+            }
+
+        } else if (response.status === 401) {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('refresh_token');
+            window.location.href = '/login/';
+        } else {
+            showToast('Failed to load profile', 'danger');
+        }
+    } catch (error) {
+        console.error('Error loading profile:', error);
+        showToast('Network error', 'danger');
+    }
+}
+
+function deactivateAccount() {
+    if (confirm('Are you sure you want to deactivate your account? This action cannot be undone.')) {
+        // API call to deactivate would go here
+        showToast('Account deactivation requested', 'warning');
+    }
+}
+
+function escapeHtml(unsafe) {
+    if (!unsafe) return '';
+    return unsafe
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+</script>
+{% endblock %}

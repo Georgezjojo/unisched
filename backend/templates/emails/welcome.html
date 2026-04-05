@@ -1,0 +1,75 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Welcome to University Timetable System{% endblock %}
+
+{% block content %}
+<h2>Welcome to the University Timetable System!</h2>
+
+<p>Dear {{ user.first_name }} {{ user.last_name }},</p>
+
+<p>We're excited to welcome you to the University Timetable System. Your account has been successfully created and is ready to use.</p>
+
+<div class="info-box">
+    <p><strong>Your Account Details:</strong></p>
+    <ul>
+        <li><strong>Email:</strong> {{ user.email }}</li>
+        <li><strong>Role:</strong> {{ user.get_role_display }}</li>
+        <li><strong>Account Created:</strong> {{ user.date_joined|date:"F j, Y" }}</li>
+    </ul>
+</div>
+
+<h3>Getting Started</h3>
+<p>Here's how to get started with the system:</p>
+
+<ol>
+    <li><strong>Login:</strong> Visit <a href="https://timetable.university.edu">timetable.university.edu</a> and use your email to login</li>
+    <li><strong>Complete Profile:</strong> Fill in your profile information</li>
+    <li><strong>Explore Dashboard:</strong> Check out your personalized dashboard</li>
+    <li><strong>Set Preferences:</strong> Configure your notification preferences</li>
+</ol>
+
+<h3>Role-Specific Features</h3>
+{% if user.role == 'student' %}
+<div class="info-box">
+    <h4>For Students:</h4>
+    <ul>
+        <li>View your personal timetable</li>
+        <li>Check course materials</li>
+        <li>Track attendance</li>
+        <li>Receive class reminders</li>
+        <li>Export timetable to calendar</li>
+    </ul>
+</div>
+{% elif user.role == 'lecturer' %}
+<div class="info-box">
+    <h4>For Lecturers:</h4>
+    <ul>
+        <li>Manage teaching schedule</li>
+        <li>Mark student attendance</li>
+        <li>Upload course materials</li>
+        <li>Set availability preferences</li>
+        <li>Receive teaching notifications</li>
+    </ul>
+</div>
+{% elif user.role == 'hod' %}
+<div class="info-box">
+    <h4>For Heads of Department:</h4>
+    <ul>
+        <li>Manage department timetable</li>
+        <li>Approve schedule changes</li>
+        <li>Generate department reports</li>
+        <li>Assign lecturers to units</li>
+        <li>Monitor department activities</li>
+    </ul>
+</div>
+{% endif %}
+
+<p style="text-align: center; margin-top: 30px;">
+    <a href="https://timetable.university.edu/login" class="button">Login to Your Account</a>
+</p>
+
+<p>If you have any questions or need assistance, please don't hesitate to contact our support team.</p>
+
+<p>Best regards,<br>
+<strong>The University Timetable Team</strong></p>
+{% endblock %}

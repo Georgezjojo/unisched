@@ -1,0 +1,1777 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Lecturer Dashboard · UniSched AI{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+<link rel="stylesheet" href="{% static 'css/lecturer_custom.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard lecturer-dashboard">
+    <!-- ==================== OVERVIEW SECTION ==================== -->
+    <section id="overview" class="dashboard-section active">
+        <div class="section-header">
+            <h2 class="page-title">Lecturer Dashboard</h2>
+            <div class="section-actions">
+                <button class="btn btn-primary" onclick="refreshDashboard()">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+                <button class="btn btn-secondary" onclick="window.switchDashboardSection('schedule')">
+                    <i class="fas fa-calendar-alt"></i> View Full Schedule
+                </button>
+            </div>
+        </div>
+
+        <!-- Lecturer Stats -->
+        <div class="stats-grid">
+            <div class="stat-card primary">
+                <div class="stat-icon"><i class="fas fa-book"></i></div>
+                <div class="stat-info">
+                    <h3 id="totalUnitsCount">0</h3>
+                    <p>Teaching Units</p>
+                </div>
+            </div>
+            <div class="stat-card success">
+                <div class="stat-icon"><i class="fas fa-user-graduate"></i></div>
+                <div class="stat-info">
+                    <h3 id="totalStudentsCount">0</h3>
+                    <p>Students</p>
+                </div>
+            </div>
+            <div class="stat-card warning">
+                <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                <div class="stat-info">
+                    <h3 id="weeklyHours">0</h3>
+                    <p>Weekly Hours</p>
+                </div>
+            </div>
+            <div class="stat-card danger">
+                <div class="stat-icon"><i class="fas fa-calendar-day"></i></div>
+                <div class="stat-info">
+                    <h3 id="upcomingClassesCount">0</h3>
+                    <p>Upcoming Classes</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Two column layout -->
+        <div class="row mt-4">
+            <div class="col-md-8">
+                <!-- Today's Schedule -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Today's Schedule</h3>
+                        <div class="date-display" id="currentDate"></div>
+                    </div>
+                    <div class="card-body">
+                        <div class="daily-schedule" id="dailySchedule"></div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h3 class="card-title">Quick Actions</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="quick-actions">
+                            <button class="action-btn" onclick="showAttendanceModal()">
+                                <i class="fas fa-check-circle"></i> Mark Attendance
+                            </button>
+                            <button class="action-btn" onclick="showUploadMaterialModal()">
+                                <i class="fas fa-upload"></i> Upload Material
+                            </button>
+                            <button class="action-btn" onclick="showAnnouncementModal()">
+                                <i class="fas fa-bullhorn"></i> Send Announcement
+                            </button>
+                            <button class="action-btn" onclick="showRequestChangeModal()">
+                                <i class="fas fa-pen"></i> Request Change
+                            </button>
+                            <button class="action-btn" onclick="viewAttendanceReport()">
+                                <i class="fas fa-chart-bar"></i> View Reports
+                            </button>
+                            <button class="action-btn" onclick="showAvailabilityModal()">
+                                <i class="fas fa-clock"></i> Update Availability
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <!-- Upcoming Classes -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Upcoming Classes</h3>
+                        <button class="btn btn-sm btn-secondary" onclick="window.switchDashboardSection('schedule')">View All</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="upcoming-classes" id="upcomingClassesList"></div>
+                    </div>
+                </div>
+
+                <!-- Recent Announcements -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h3 class="card-title">Recent Announcements</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="announcements" id="recentAnnouncements"></div>
+                    </div>
+                </div>
+
+                <!-- Workload Progress -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h3 class="card-title">Workload Progress</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="workload-progress">
+                            <div class="progress-info">
+                                <span>Weekly Hours:</span>
+                                <strong id="workloadHours">0/20</strong>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar" id="workloadBar" style="width: 0%"></div>
+                            </div>
+                            <div class="progress-labels">
+                                <small>Light</small>
+                                <small>Optimal</small>
+                                <small>High</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Teaching Units -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h3 class="card-title">My Teaching Units</h3>
+                <button class="btn btn-sm btn-secondary" onclick="window.switchDashboardSection('units')">View All Units</button>
+            </div>
+            <div class="card-body">
+                <div class="units-grid" id="teachingUnits"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== SCHEDULE SECTION ==================== -->
+    <section id="schedule" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">My Schedule</h2>
+            <div class="section-actions">
+                <select id="scheduleView" class="form-control" style="width: auto;" onchange="changeScheduleView(this.value)">
+                    <option value="week">Week View</option>
+                    <option value="day">Day View</option>
+                </select>
+                <button class="btn btn-primary" onclick="exportSchedule()">
+                    <i class="fas fa-download"></i> Export
+                </button>
+                <button class="btn btn-secondary" onclick="printSchedule()">
+                    <i class="fas fa-print"></i> Print
+                </button>
+            </div>
+        </div>
+        <div id="lecturerScheduleContainer">
+            <div class="card">
+                <div class="card-body text-center p-5">
+                    <div id="scheduleContent" class="schedule-content"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== UNITS SECTION ==================== -->
+    <section id="units" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">My Teaching Units</h2>
+            <div class="section-actions">
+                <button class="btn btn-primary" onclick="showUnitMaterials()">
+                    <i class="fas fa-folder-open"></i> Manage Materials
+                </button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div id="unitsContainer" class="units-detailed"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== STUDENTS SECTION ==================== -->
+    <section id="students" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">My Students</h2>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="students-container" id="studentsContainer"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== ATTENDANCE SECTION ==================== -->
+    <section id="attendance" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">Attendance Management</h2>
+            <div class="section-actions">
+                <button class="btn btn-primary" onclick="showAttendanceModal()">
+                    <i class="fas fa-check-circle"></i> Mark Attendance
+                </button>
+                <button class="btn btn-secondary" onclick="exportAttendanceReport()">
+                    <i class="fas fa-download"></i> Export Report
+                </button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="attendance-container" id="attendanceContainer"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== MATERIALS SECTION ==================== -->
+    <section id="materials" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">Teaching Materials</h2>
+            <div class="section-actions">
+                <button class="btn btn-primary" onclick="showUploadMaterialModal()">
+                    <i class="fas fa-upload"></i> Upload Material
+                </button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="materials-container" id="materialsContainer"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== REQUESTS SECTION ==================== -->
+    <section id="requests" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">Change Requests</h2>
+            <div class="section-actions">
+                <button class="btn btn-primary" onclick="showRequestChangeModal()">
+                    <i class="fas fa-plus"></i> New Request
+                </button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="requests-container" id="requestsContainer"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== AVAILABILITY SECTION ==================== -->
+    <section id="availability" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">My Availability</h2>
+            <div class="section-actions">
+                <button class="btn btn-primary" onclick="showAvailabilityModal()">
+                    <i class="fas fa-edit"></i> Update Availability
+                </button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="availability-container" id="availabilityContainer"></div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- ==================== MODALS ==================== -->
+<!-- Mark Attendance Modal (session dropdown removed) -->
+<div class="modal" id="attendanceModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Mark Attendance</h3>
+            <button type="button" class="close-modal" onclick="window.closeModal('attendanceModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="attendanceForm">
+                <div class="form-group">
+                    <label for="attendanceUnit" class="form-label">Select Unit</label>
+                    <select id="attendanceUnit" class="form-control" required onchange="loadStudentsForAttendance(this.value)">
+                        <option value="">Select Unit</option>
+                    </select>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="attendanceDate" class="form-label">Date</label>
+                            <input type="date" id="attendanceDate" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="attendanceTime" class="form-label">Time</label>
+                            <input type="time" id="attendanceTime" class="form-control" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Attendance Method</label>
+                    <div class="radio-group">
+                        <label class="radio-option">
+                            <input type="radio" name="attendanceMethod" value="manual" checked onchange="toggleAttendanceMethod('manual')">
+                            <span>Manual Entry</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="attendanceMethod" value="qr" onchange="toggleAttendanceMethod('qr')">
+                            <span>QR Code Scan</span>
+                        </label>
+                    </div>
+                </div>
+                <div id="qrSection" style="display: none;">
+                    <div class="qr-code" id="qrCodeContainer"></div>
+                    <p class="text-center text-muted">Students scan this code to mark attendance</p>
+                </div>
+                <div id="manualAttendance" style="display: block;">
+                    <h5>Student List</h5>
+                    <div class="attendance-table">
+                        <table class="table">
+                            <thead>
+                                 …
+                                    <th>Student</th>
+                                    <th>Reg. No.</th>
+                                    <th>Status</th>
+                                    <th>Remarks</th>
+                                </thead>
+                            <tbody id="studentAttendanceList">
+                                <td colspan="4" class="text-center">Select a unit to load students</td>
+                            </tbody>
+                          </table>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="window.closeModal('attendanceModal')">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="submitAttendance()">Save Attendance</button>
+        </div>
+    </div>
+    <div class="modal-overlay" onclick="window.closeModal('attendanceModal')"></div>
+</div>
+
+<!-- Upload Material Modal (unchanged) -->
+<div class="modal" id="uploadMaterialModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Upload Teaching Material</h3>
+            <button type="button" class="close-modal" onclick="window.closeModal('uploadMaterialModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="uploadMaterialForm">
+                <div class="form-group">
+                    <label for="materialUnit" class="form-label">Select Unit</label>
+                    <select id="materialUnit" class="form-control" required>
+                        <option value="">Select Unit</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="materialTitle" class="form-label">Material Title</label>
+                    <input type="text" id="materialTitle" class="form-control" placeholder="e.g., Lecture 1 Slides" required>
+                </div>
+                <div class="form-group">
+                    <label for="materialType" class="form-label">Material Type</label>
+                    <select id="materialType" class="form-control" required>
+                        <option value="">Select Type</option>
+                        <option value="slides">Presentation Slides</option>
+                        <option value="notes">Lecture Notes</option>
+                        <option value="assignment">Assignment</option>
+                        <option value="reading">Reading Material</option>
+                        <option value="video">Video</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="materialDescription" class="form-label">Description</label>
+                    <textarea id="materialDescription" class="form-control" rows="3" placeholder="Brief description..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="materialFile" class="form-label">Upload File</label>
+                    <div class="file-upload">
+                        <input type="file" id="materialFile" class="form-control-file" required>
+                        <small class="form-text text-muted">Max file size: 50MB. Supported formats: PDF, DOC, PPT, ZIP</small>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="form-check">
+                        <input type="checkbox" id="notifyStudents" class="form-check-input" checked>
+                        <label for="notifyStudents" class="form-check-label">Notify students about this material</label>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="window.closeModal('uploadMaterialModal')">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="submitMaterialUpload()">Upload Material</button>
+        </div>
+    </div>
+    <div class="modal-overlay" onclick="window.closeModal('uploadMaterialModal')"></div>
+</div>
+
+<!-- Send Announcement Modal (unchanged) -->
+<div class="modal" id="announcementModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Send Announcement</h3>
+            <button type="button" class="close-modal" onclick="window.closeModal('announcementModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="announcementForm">
+                <div class="form-group">
+                    <label for="announcementUnit" class="form-label">Select Unit(s)</label>
+                    <select id="announcementUnit" class="form-control" multiple></select>
+                    <small class="form-text text-muted">Hold Ctrl/Cmd to select multiple</small>
+                </div>
+                <div class="form-group">
+                    <label for="announcementTitle" class="form-label">Title</label>
+                    <input type="text" id="announcementTitle" class="form-control" placeholder="Important Announcement" required>
+                </div>
+                <div class="form-group">
+                    <label for="announcementMessage" class="form-label">Message</label>
+                    <textarea id="announcementMessage" class="form-control" rows="5" placeholder="Enter your announcement..." required></textarea>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">Priority</label>
+                            <select id="announcementPriority" class="form-control">
+                                <option value="normal">Normal</option>
+                                <option value="important">Important</option>
+                                <option value="urgent">Urgent</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">Channels</label>
+                            <div class="checkbox-group">
+                                <div class="form-check">
+                                    <input type="checkbox" id="announceEmail" class="form-check-input" checked>
+                                    <label for="announceEmail" class="form-check-label">Email</label>
+                                </div>
+                                <div class="form-check">
+                                    <input type="checkbox" id="announceSMS" class="form-check-input">
+                                    <label for="announceSMS" class="form-check-label">SMS</label>
+                                </div>
+                                <div class="form-check">
+                                    <input type="checkbox" id="announcePush" class="form-check-input" checked>
+                                    <label for="announcePush" class="form-check-label">Push Notification</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="window.closeModal('announcementModal')">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="submitAnnouncement()">Send Announcement</button>
+        </div>
+    </div>
+    <div class="modal-overlay" onclick="window.closeModal('announcementModal')"></div>
+</div>
+
+<!-- Update Availability Modal (unchanged) -->
+<div class="modal" id="availabilityModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Update Availability</h3>
+            <button type="button" class="close-modal" onclick="window.closeModal('availabilityModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="availabilityForm">
+                <div class="form-group">
+                    <label for="availabilityPeriod" class="form-label">Period</label>
+                    <select id="availabilityPeriod" class="form-control" required onchange="toggleAvailabilityPeriod(this.value)">
+                        <option value="weekly">Weekly Schedule</option>
+                        <option value="specific">Specific Dates</option>
+                        <option value="range">Date Range</option>
+                    </select>
+                </div>
+                <div id="weeklySchedule" class="availability-section">
+                    <h5>Weekly Availability</h5>
+                    <div class="availability-table">
+                        <table class="table">
+                            <thead>
+                                 …
+                                    <th>Day</th>
+                                    <th>7-9 AM</th>
+                                    <th>9-11 AM</th>
+                                    <th>11-1 PM</th>
+                                    <th>1-3 PM</th>
+                                    <th>3-5 PM</th>
+                                    <th>5-7 PM</th>
+                                </thead>
+                            <tbody id="weeklyAvailability"></tbody>
+                          </table>
+                    </div>
+                </div>
+                <div id="specificDates" class="availability-section" style="display: none;">
+                    <div class="form-group">
+                        <label for="specificDate" class="form-label">Select Date</label>
+                        <input type="date" id="specificDate" class="form-control">
+                    </div>
+                    <div class="time-slots-grid" id="specificTimeSlots"></div>
+                </div>
+                <div id="dateRange" class="availability-section" style="display: none;">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="rangeStart" class="form-label">Start Date</label>
+                                <input type="date" id="rangeStart" class="form-control">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="rangeEnd" class="form-label">End Date</label>
+                                <input type="date" id="rangeEnd" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="time-slots-grid" id="rangeTimeSlots"></div>
+                </div>
+                <div class="form-group">
+                    <label for="availabilityReason" class="form-label">Reason (Optional)</label>
+                    <textarea id="availabilityReason" class="form-control" rows="2" placeholder="Reason for unavailability..."></textarea>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="window.closeModal('availabilityModal')">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="submitAvailability()">Update Availability</button>
+        </div>
+    </div>
+    <div class="modal-overlay" onclick="window.closeModal('availabilityModal')"></div>
+</div>
+
+<!-- Request Change Modal (unchanged) -->
+<div class="modal" id="requestChangeModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Request Change</h3>
+            <button type="button" class="close-modal" onclick="window.closeModal('requestChangeModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="requestChangeForm">
+                <div class="form-group">
+                    <label for="requestType" class="form-label">Request Type</label>
+                    <select id="requestType" class="form-control" required>
+                        <option value="">Select Type</option>
+                        <option value="venue_change">Venue Change</option>
+                        <option value="time_change">Time Change</option>
+                        <option value="swap">Swap Class</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="requestReason" class="form-label">Reason</label>
+                    <textarea id="requestReason" class="form-control" rows="4" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="requestUnit" class="form-label">Affected Unit (optional)</label>
+                    <select id="requestUnit" class="form-control">
+                        <option value="">Select Unit</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="window.closeModal('requestChangeModal')">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="submitRequestChange()">Submit Request</button>
+        </div>
+    </div>
+    <div class="modal-overlay" onclick="window.closeModal('requestChangeModal')"></div>
+</div>
+
+<!-- Class Details Modal (unchanged) -->
+<div class="modal" id="classDetailsModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Class Details</h3>
+            <button type="button" class="close-modal" onclick="window.closeModal('classDetailsModal')">&times;</button>
+        </div>
+        <div class="modal-body" id="classDetailsContent"></div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="window.closeModal('classDetailsModal')">Close</button>
+            <button type="button" class="btn btn-primary" onclick="addToCalendar()">Add to Calendar</button>
+        </div>
+    </div>
+    <div class="modal-overlay" onclick="window.closeModal('classDetailsModal')"></div>
+</div>
+
+<!-- ==================== JAVASCRIPT ==================== -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // ==================== GLOBAL VARIABLES ====================
+    let currentScheduleData = null;
+    let currentScheduleView = 'week';
+    let currentScheduleWeek = 1;
+    let totalWeeks = 16;
+
+    // Helper: escape HTML
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // ==================== TOAST FALLBACK ====================
+    if (typeof window.showToast !== 'function') {
+        window.showToast = function(message, type) {
+            console.log(`Toast [${type}]: ${message}`);
+            alert(message);
+        };
+    }
+
+    // ==================== AUTH HELPER ====================
+    function getAuthManager() {
+        if (typeof authManager !== 'undefined' && authManager) {
+            return authManager;
+        }
+        return null;
+    }
+
+    // ==================== REFRESH ====================
+    window.refreshDashboard = function() {
+        loadOverviewData();
+    };
+
+    // ==================== SECTION SWITCHING ====================
+    window.switchDashboardSection = function(sectionId) {
+        document.querySelectorAll('.dashboard-section').forEach(s => s.classList.remove('active'));
+        const section = document.getElementById(sectionId);
+        if (section) section.classList.add('active');
+
+        switch (sectionId) {
+            case 'schedule':
+                loadSchedule();
+                break;
+            case 'units':
+                loadUnitsDetailed();
+                break;
+            case 'students':
+                loadStudents();
+                break;
+            case 'attendance':
+                loadAttendanceRecords();
+                break;
+            case 'materials':
+                loadMaterials();
+                break;
+            case 'requests':
+                loadRequests();
+                break;
+            case 'availability':
+                loadAvailability();
+                break;
+        }
+    };
+
+    // ==================== OVERVIEW DATA ====================
+    async function loadOverviewData() {
+        const auth = getAuthManager();
+        if (!auth) return;
+
+        try {
+            const response = await auth.authenticatedFetch('/api/lecturer/units/');
+            if (response.ok) {
+                const units = await response.json();
+                document.getElementById('totalUnitsCount').textContent = units.length;
+                let totalStudents = 0;
+                let totalWeeklyHours = 0;
+                units.forEach(unit => {
+                    totalStudents += unit.students_count || 0;
+                    totalWeeklyHours += unit.weekly_hours || 0;
+                });
+                document.getElementById('totalStudentsCount').textContent = totalStudents;
+                document.getElementById('weeklyHours').textContent = totalWeeklyHours;
+                const maxHours = 20;
+                const workloadPercent = Math.min(100, (totalWeeklyHours / maxHours) * 100);
+                document.getElementById('workloadHours').textContent = `${totalWeeklyHours}/${maxHours}`;
+                document.getElementById('workloadBar').style.width = `${workloadPercent}%`;
+            }
+        } catch (e) { console.error('Failed to load units stats', e); }
+
+        try {
+            const scheduleResp = await auth.authenticatedFetch('/api/timetables/lecturer/');
+            if (scheduleResp.ok) {
+                const data = await scheduleResp.json();
+                if (data.success && data.timetable) {
+                    currentScheduleData = data.timetable;
+                    const slots = flattenLecturerSchedule(data.timetable);
+                    document.getElementById('upcomingClassesCount').textContent = slots.length;
+                    const today = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+                    const dayMap = { monday: 'monday', tuesday: 'tuesday', wednesday: 'wednesday', thursday: 'thursday', friday: 'friday' };
+                    const todayKey = dayMap[today] || null;
+                    const todaySlots = todayKey ? slots.filter(s => s.day === todayKey) : [];
+                    renderTodaySchedule(todaySlots);
+                    renderUpcomingClasses(slots);
+                } else {
+                    document.getElementById('dailySchedule').innerHTML = '<div class="empty-state">No schedule available</div>';
+                    document.getElementById('upcomingClassesList').innerHTML = '<div class="empty-state">No upcoming classes</div>';
+                }
+            } else {
+                document.getElementById('dailySchedule').innerHTML = '<div class="empty-state">No schedule available</div>';
+                document.getElementById('upcomingClassesList').innerHTML = '<div class="empty-state">No upcoming classes</div>';
+            }
+        } catch (e) {
+            console.error('Failed to load schedule for overview', e);
+            document.getElementById('dailySchedule').innerHTML = '<div class="empty-state">Error loading schedule</div>';
+            document.getElementById('upcomingClassesList').innerHTML = '<div class="empty-state">Error loading classes</div>';
+        }
+
+        try {
+            const noticeResp = await auth.authenticatedFetch('/api/notices/');
+            if (noticeResp.ok) {
+                const notices = await noticeResp.json();
+                const container = document.getElementById('recentAnnouncements');
+                if (notices.length) {
+                    let html = '';
+                    notices.slice(0, 3).forEach(n => {
+                        html += `<div class="notice-item">
+                                    <h5>${escapeHtml(n.title)}</h5>
+                                    <p>${escapeHtml(n.content)}</p>
+                                    <small>${new Date(n.created_at).toLocaleDateString()}</small>
+                                </div>`;
+                    });
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<div class="empty-state">No recent announcements</div>';
+                }
+            } else {
+                document.getElementById('recentAnnouncements').innerHTML = '<div class="empty-state">No announcements</div>';
+            }
+        } catch (e) {
+            document.getElementById('recentAnnouncements').innerHTML = '<div class="empty-state">Error loading announcements</div>';
+        }
+
+        try {
+            const unitsResp = await auth.authenticatedFetch('/api/lecturer/units/');
+            if (unitsResp.ok) {
+                const units = await unitsResp.json();
+                const container = document.getElementById('teachingUnits');
+                if (units.length) {
+                    let html = '<div class="row">';
+                    units.slice(0, 3).forEach(unit => {
+                        html += `
+                            <div class="col-md-4 mb-3">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">${escapeHtml(unit.code)}</h5>
+                                        <p class="card-text">${escapeHtml(unit.name)}</p>
+                                        <small>Students: ${unit.students_count || 0}</small>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<div class="empty-state">No teaching units assigned</div>';
+                }
+            } else {
+                document.getElementById('teachingUnits').innerHTML = '<div class="empty-state">No teaching units</div>';
+            }
+        } catch (e) {
+            document.getElementById('teachingUnits').innerHTML = '<div class="empty-state">Error loading units</div>';
+        }
+    }
+
+    function flattenLecturerSchedule(timetable) {
+        const slots = [];
+        const weeks = timetable.slots_by_week || {};
+        for (const [weekStr, weekData] of Object.entries(weeks)) {
+            const week = parseInt(weekStr);
+            for (const [day, daySlots] of Object.entries(weekData)) {
+                daySlots.forEach(slot => {
+                    slots.push({
+                        ...slot,
+                        week: week,
+                        day: day
+                    });
+                });
+            }
+        }
+        return slots;
+    }
+
+    function renderTodaySchedule(slots) {
+        const container = document.getElementById('dailySchedule');
+        if (!slots.length) {
+            container.innerHTML = '<div class="empty-state">No classes today</div>';
+            return;
+        }
+        let html = '<div class="list-group">';
+        slots.forEach(slot => {
+            html += `<div class="list-group-item" onclick="showClassDetails('${slot.slot_id}')">
+                        <div class="d-flex justify-content-between">
+                            <strong>${escapeHtml(slot.unit_code)} – ${escapeHtml(slot.unit_name)}</strong>
+                            <span class="badge bg-primary">${slot.time_slot}</span>
+                        </div>
+                        <div>Venue: ${escapeHtml(slot.venue_name)}</div>
+                        <div>Topic: ${escapeHtml(slot.topic || 'TBA')}</div>
+                    </div>`;
+        });
+        html += '</div>';
+        container.innerHTML = html;
+    }
+
+    function renderUpcomingClasses(slots) {
+        const container = document.getElementById('upcomingClassesList');
+        if (!slots.length) {
+            container.innerHTML = '<div class="empty-state">No upcoming classes</div>';
+            return;
+        }
+        const order = { monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5 };
+        slots.sort((a, b) => (order[a.day] - order[b.day]) || a.time_slot.localeCompare(b.time_slot));
+        const upcoming = slots.slice(0, 5);
+        let html = '';
+        upcoming.forEach(slot => {
+            html += `<div class="class-item" onclick="showClassDetails('${slot.slot_id}')">
+                        <div class="class-time">${slot.day} ${slot.time_slot}</div>
+                        <div class="class-details">
+                            <strong>${escapeHtml(slot.unit_code)}</strong><br>
+                            ${escapeHtml(slot.venue_name)}
+                        </div>
+                    </div>`;
+        });
+        container.innerHTML = html;
+    }
+
+    // ==================== SCHEDULE LOADING ====================
+    async function loadSchedule() {
+        const container = document.getElementById('scheduleContent');
+        if (!container) return;
+        container.innerHTML = '';
+
+        const auth = getAuthManager();
+        if (!auth) {
+            container.innerHTML = '<div class="empty-state">Authentication error</div>';
+            return;
+        }
+
+        try {
+            const response = await auth.authenticatedFetch('/api/timetables/lecturer/');
+            if (!response.ok) throw new Error('Failed to load schedule');
+            const data = await response.json();
+            if (!data.success || !data.timetable) {
+                container.innerHTML = '<div class="empty-state">No schedule available</div>';
+                return;
+            }
+            currentScheduleData = data.timetable;
+            renderSchedule(currentScheduleData, container);
+        } catch (error) {
+            console.error('Error loading schedule:', error);
+            container.innerHTML = '<div class="empty-state">Failed to load schedule</div>';
+        }
+    }
+
+    function renderSchedule(timetable, container) {
+        const slots = flattenLecturerSchedule(timetable);
+        if (slots.length === 0) {
+            container.innerHTML = '<div class="empty-state">No classes scheduled</div>';
+            return;
+        }
+
+        const weekSlots = slots.filter(s => s.week === currentScheduleWeek);
+        const view = currentScheduleView;
+
+        if (view === 'week') {
+            const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+            const dayLabels = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+            const timeSlots = [...new Set(weekSlots.map(s => s.time_slot))].sort((a,b) => {
+                const startA = parseInt(a.split('-')[0].split(':')[0]);
+                const startB = parseInt(b.split('-')[0].split(':')[0]);
+                return startA - startB;
+            });
+
+            const grid = {};
+            days.forEach(day => {
+                grid[day] = {};
+                timeSlots.forEach(ts => grid[day][ts] = null);
+            });
+            weekSlots.forEach(slot => {
+                if (grid[slot.day] && grid[slot.day][slot.time_slot] !== undefined) {
+                    grid[slot.day][slot.time_slot] = slot;
+                }
+            });
+
+            let html = `
+                <div class="timetable-controls mb-3">
+                    <div class="btn-group">
+                        <button class="btn btn-sm btn-outline-primary" id="prevWeekBtn"><i class="fas fa-chevron-left"></i> Prev Week</button>
+                        <span class="btn btn-sm btn-light" id="weekDisplay">Week ${currentScheduleWeek}</span>
+                        <button class="btn btn-sm btn-outline-primary" id="nextWeekBtn">Next Week <i class="fas fa-chevron-right"></i></button>
+                    </div>
+                    <div class="btn-group ms-2">
+                        <button class="btn btn-sm btn-outline-secondary" id="weekViewBtn">Week View</button>
+                        <button class="btn btn-sm btn-outline-secondary" id="dayViewBtn">Day View</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered timetable-table">
+                        <thead>
+                             …
+                                <th>Time</th>
+                                ${dayLabels.map(day => `<th>${day}</th>`).join('')}
+                            </thead>
+                        <tbody>
+            `;
+            for (const timeSlot of timeSlots) {
+                html += `<tr>
+                    <td class="time-slot">${timeSlot}</td>
+                `;
+                for (const day of days) {
+                    const slot = grid[day][timeSlot];
+                    if (slot) {
+                        html += `<td class="slot-cell" onclick="showClassDetails('${slot.slot_id}')">
+                                    <div><strong>${escapeHtml(slot.unit_code)}</strong></div>
+                                    <div class="small">${escapeHtml(slot.venue_name)}</div>
+                                    ${slot.topic ? `<div class="small text-muted">${escapeHtml(slot.topic)}</div>` : ''}
+                                   </td>
+                        `;
+                    } else {
+                        html += '<td class="empty-slot">—</td>';
+                    }
+                }
+                html += '</tr>\n';
+            }
+            html += '</tbody></table></div>';
+            container.innerHTML = html;
+
+            document.getElementById('prevWeekBtn').addEventListener('click', () => {
+                if (currentScheduleWeek > 1) {
+                    currentScheduleWeek--;
+                    document.getElementById('weekDisplay').textContent = `Week ${currentScheduleWeek}`;
+                    renderSchedule(currentScheduleData, container);
+                }
+            });
+            document.getElementById('nextWeekBtn').addEventListener('click', () => {
+                if (currentScheduleWeek < totalWeeks) {
+                    currentScheduleWeek++;
+                    document.getElementById('weekDisplay').textContent = `Week ${currentScheduleWeek}`;
+                    renderSchedule(currentScheduleData, container);
+                }
+            });
+            document.getElementById('weekViewBtn').addEventListener('click', () => {
+                currentScheduleView = 'week';
+                renderSchedule(currentScheduleData, container);
+            });
+            document.getElementById('dayViewBtn').addEventListener('click', () => {
+                currentScheduleView = 'day';
+                renderSchedule(currentScheduleData, container);
+            });
+        } else if (view === 'day') {
+            const selectedDay = 'monday';
+            const daySlots = weekSlots.filter(s => s.day === selectedDay);
+            if (daySlots.length === 0) {
+                container.innerHTML = `<div class="empty-state">No classes for ${selectedDay}</div>`;
+                return;
+            }
+            let html = `
+                <div class="timetable-controls mb-3">
+                    <div class="btn-group">
+                        <button class="btn btn-sm btn-outline-primary" id="prevWeekBtn"><i class="fas fa-chevron-left"></i> Prev Week</button>
+                        <span class="btn btn-sm btn-light" id="weekDisplay">Week ${currentScheduleWeek}</span>
+                        <button class="btn btn-sm btn-outline-primary" id="nextWeekBtn">Next Week <i class="fas fa-chevron-right"></i></button>
+                    </div>
+                    <div class="btn-group ms-2">
+                        <button class="btn btn-sm btn-outline-secondary" id="weekViewBtn">Week View</button>
+                        <button class="btn btn-sm btn-outline-secondary" id="dayViewBtn">Day View</button>
+                    </div>
+                </div>
+                <div class="day-schedule">
+            `;
+            daySlots.sort((a,b) => a.time_slot.localeCompare(b.time_slot));
+            daySlots.forEach(slot => {
+                html += `
+                    <div class="day-slot-item" onclick="showClassDetails('${slot.slot_id}')">
+                        <div class="slot-time">${slot.time_slot}</div>
+                        <div class="slot-details">
+                            <strong>${escapeHtml(slot.unit_code)} – ${escapeHtml(slot.unit_name)}</strong><br>
+                            Venue: ${escapeHtml(slot.venue_name)}<br>
+                            Lecturer: ${escapeHtml(slot.lecturer_name)}
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+
+            document.getElementById('prevWeekBtn').addEventListener('click', () => {
+                if (currentScheduleWeek > 1) {
+                    currentScheduleWeek--;
+                    document.getElementById('weekDisplay').textContent = `Week ${currentScheduleWeek}`;
+                    renderSchedule(currentScheduleData, container);
+                }
+            });
+            document.getElementById('nextWeekBtn').addEventListener('click', () => {
+                if (currentScheduleWeek < totalWeeks) {
+                    currentScheduleWeek++;
+                    document.getElementById('weekDisplay').textContent = `Week ${currentScheduleWeek}`;
+                    renderSchedule(currentScheduleData, container);
+                }
+            });
+            document.getElementById('weekViewBtn').addEventListener('click', () => {
+                currentScheduleView = 'week';
+                renderSchedule(currentScheduleData, container);
+            });
+            document.getElementById('dayViewBtn').addEventListener('click', () => {
+                currentScheduleView = 'day';
+                renderSchedule(currentScheduleData, container);
+            });
+        }
+    }
+
+    // ==================== SECTION DATA LOADING ====================
+    async function loadUnitsDetailed() {
+        const container = document.getElementById('unitsContainer');
+        if (!container) return;
+        container.innerHTML = '';
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch('/api/lecturer/units/');
+            if (!response.ok) throw new Error('Failed to load units');
+            const data = await response.json();
+            if (!data.length) {
+                container.innerHTML = '<div class="empty-state">No teaching units assigned</div>';
+                return;
+            }
+            let html = '<div class="table-responsive"><table class="table table-striped"><thead>';
+            html += '<tr><th>Code</th><th>Unit Name</th><th>Students</th><th>Weekly Hours</th><th>Credit Hours</th><th>Type</th><th>Actions</th></tr>';
+            html += '</thead><tbody>';
+            data.forEach(unit => {
+                html += `
+                    <tr>
+                        <td>${escapeHtml(unit.code)}</td>
+                        <td>${escapeHtml(unit.name)}</td>
+                        <td>${unit.students_count || 0}</td>
+                        <td>${unit.weekly_hours}</td>
+                        <td>${unit.credit_hours}</td>
+                        <td>${unit.unit_type}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewUnitMaterials(${unit.id})">Materials</button>
+                            <button class="btn btn-sm btn-outline-success" onclick="viewUnitAttendance(${unit.id})">Attendance</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            html += '</tbody></tr></div>';
+            container.innerHTML = html;
+        } catch (error) {
+            container.innerHTML = `<div class="alert alert-danger">${error.message}</div>`;
+        }
+    }
+
+    async function loadStudents() {
+        const container = document.getElementById('studentsContainer');
+        if (!container) return;
+        container.innerHTML = '';
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch('/api/lecturer/students/');
+            if (!response.ok) throw new Error('Failed to load students');
+            const data = await response.json();
+            if (!data.length) {
+                container.innerHTML = '<div class="empty-state">No students assigned</div>';
+                return;
+            }
+            let html = '<table class="table"><thead><tr><th>Name</th><th>Reg No.</th><th>Course</th></tr></thead><tbody>';
+            data.forEach(s => {
+                html += `<tr>
+                              <td>${escapeHtml(s.name)}</td>
+                              <td>${escapeHtml(s.reg_no)}</td>
+                              <td>${escapeHtml(s.course)}</td>
+                           </tr>`;
+            });
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        } catch (error) {
+            container.innerHTML = `<div class="alert alert-danger">${error.message}</div>`;
+        }
+    }
+
+    async function loadAttendanceRecords() {
+        const container = document.getElementById('attendanceContainer');
+        if (!container) return;
+        container.innerHTML = '';
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch('/api/lecturer/attendance/');
+            if (!response.ok) throw new Error('Failed to load attendance');
+            const data = await response.json();
+            if (!data.length) {
+                container.innerHTML = '<div class="empty-state">No attendance records</div>';
+                return;
+            }
+            let html = '<table class="table"><thead><tr><th>Date</th><th>Unit</th><th>Present</th><th>Total</th><th>%</th></table></thead><tbody>';
+            data.forEach(rec => {
+                const percent = rec.total ? Math.round((rec.present / rec.total) * 100) : 0;
+                html += `<tr>
+                              <td>${rec.date}</td>
+                              <td>${escapeHtml(rec.unit_code)}</td>
+                              <td>${rec.present}</td>
+                              <td>${rec.total}</td>
+                              <td>${percent}%</td>
+                           </tr>`;
+            });
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        } catch (error) {
+            container.innerHTML = `<div class="alert alert-danger">${error.message}</div>`;
+        }
+    }
+
+    async function loadMaterials() {
+        const container = document.getElementById('materialsContainer');
+        if (!container) return;
+        container.innerHTML = '';
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch('/api/lecturer/materials/');
+            if (!response.ok) throw new Error('Failed to load materials');
+            const data = await response.json();
+            if (!data.length) {
+                container.innerHTML = '<div class="empty-state">No materials uploaded</div>';
+                return;
+            }
+            let html = '<ul class="list-group">';
+            data.forEach(m => {
+                html += `<li class="list-group-item">
+                            <strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.type)})<br>
+                            <small>${escapeHtml(m.description || '')}</small><br>
+                            <small>Uploaded: ${new Date(m.uploaded_at).toLocaleString()}</small>
+                         </li>`;
+            });
+            html += '</ul>';
+            container.innerHTML = html;
+        } catch (error) {
+            container.innerHTML = `<div class="alert alert-danger">${error.message}</div>`;
+        }
+    }
+
+    async function loadRequests() {
+        const container = document.getElementById('requestsContainer');
+        if (!container) return;
+        container.innerHTML = '';
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch('/api/lecturer/change-requests/');
+            if (!response.ok) throw new Error('Failed to load requests');
+            const data = await response.json();
+            if (!data.length) {
+                container.innerHTML = '<div class="empty-state">No change requests</div>';
+                return;
+            }
+            let html = '<ul class="list-group">';
+            data.forEach(req => {
+                html += `<li class="list-group-item">
+                            <strong>${escapeHtml(req.type)}</strong> – 
+                            <span class="badge ${req.status === 'pending' ? 'badge-warning' : 'badge-success'}">${req.status}</span><br>
+                            <small>${escapeHtml(req.reason)}</small>
+                         </li>`;
+            });
+            html += '</ul>';
+            container.innerHTML = html;
+        } catch (error) {
+            container.innerHTML = `<div class="alert alert-danger">${error.message}</div>`;
+        }
+    }
+
+    async function loadAvailability() {
+        const container = document.getElementById('availabilityContainer');
+        if (!container) return;
+        container.innerHTML = '';
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch('/api/lecturer/availability/');
+            if (!response.ok) throw new Error('Failed to load availability');
+            const data = await response.json();
+            if (!data || !data.weekly) {
+                container.innerHTML = '<div class="empty-state">No availability set</div>';
+                return;
+            }
+            const weekly = data.weekly;
+            const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+            let html = '<table class="table"><thead><tr><th>Day</th><th>Available Slots</th><tr></thead><tbody>';
+            for (const day of days) {
+                const slots = weekly[day] || [];
+                const slotStr = slots.length ? slots.join(', ') : 'No availability';
+                html += `<tr>
+                              <td>${day.charAt(0).toUpperCase() + day.slice(1)}</td>
+                              <td>${slotStr}</td>
+                           </tr>`;
+            }
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        } catch (error) {
+            container.innerHTML = `<div class="alert alert-danger">${error.message}</div>`;
+        }
+    }
+
+    // ==================== MODAL FUNCTIONS (updated) ====================
+    window.showAttendanceModal = function() {
+        document.getElementById('attendanceModal').style.display = 'block';
+        document.body.style.overflow = 'hidden';
+        loadUnitsForAttendance();
+    };
+    window.showUploadMaterialModal = function() {
+        document.getElementById('uploadMaterialModal').style.display = 'block';
+        document.body.style.overflow = 'hidden';
+        loadUnitsForMaterial();
+    };
+    window.showAnnouncementModal = function() {
+        document.getElementById('announcementModal').style.display = 'block';
+        document.body.style.overflow = 'hidden';
+        loadUnitsForAnnouncement();
+    };
+    window.showAvailabilityModal = function() {
+        document.getElementById('availabilityModal').style.display = 'block';
+        document.body.style.overflow = 'hidden';
+        loadAvailabilityDataForModal();
+    };
+    window.showRequestChangeModal = function() {
+        document.getElementById('requestChangeModal').style.display = 'block';
+        document.body.style.overflow = 'hidden';
+        loadUnitsForRequestChange();
+    };
+    // Use global closeModal from base.html if exists, otherwise provide fallback
+    if (typeof window.closeModal !== 'function') {
+        window.closeModal = function(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.style.display = 'none';
+                document.body.style.overflow = '';
+            }
+        };
+    }
+    window.toggleAttendanceMethod = function(method) {
+        const qrSection = document.getElementById('qrSection');
+        const manualSection = document.getElementById('manualAttendance');
+        if (method === 'qr') {
+            qrSection.style.display = 'block';
+            manualSection.style.display = 'none';
+            generateQRCode();
+        } else {
+            qrSection.style.display = 'none';
+            manualSection.style.display = 'block';
+        }
+    };
+    function generateQRCode() {
+        document.getElementById('qrCodeContainer').innerHTML = '<img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=attendance-session-123" alt="QR Code">';
+    }
+    async function loadUnitsForAttendance() {
+        const select = document.getElementById('attendanceUnit');
+        select.innerHTML = '<option value="">Loading...</option>';
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch('/api/lecturer/units/');
+            if (!response.ok) throw new Error('Failed to load units');
+            const data = await response.json();
+            select.innerHTML = '<option value="">Select Unit</option>';
+            data.forEach(unit => {
+                select.innerHTML += `<option value="${unit.id}">${unit.code} - ${unit.name}</option>`;
+            });
+        } catch (error) {
+            select.innerHTML = '<option value="">Error loading units</option>';
+        }
+    }
+    // loadStudentsForAttendance (directly, without session)
+    window.loadStudentsForAttendance = async function(unitId) {
+        const tbody = document.getElementById('studentAttendanceList');
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center">Loading students...</td></tr>';
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch(`/api/units/${unitId}/students/`);
+            if (!response.ok) throw new Error('Failed to load students');
+            const students = await response.json();
+            if (!students.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center">No students enrolled</td></tr>';
+                return;
+            }
+            tbody.innerHTML = students.map(s => `
+                <tr>
+                    <td>${escapeHtml(s.name)}</td>
+                    <td>${escapeHtml(s.registration_number)}</td>
+                    <td>
+                        <select class="form-control attendance-status" data-student-id="${s.id}">
+                            <option value="present">Present</option>
+                            <option value="absent">Absent</option>
+                            <option value="late">Late</option>
+                            <option value="excused">Excused</option>
+                        </select>
+                    </td>
+                    <td>
+                        <input type="text" class="form-control attendance-remark" placeholder="Remarks">
+                    </td>
+                </tr>
+            `).join('');
+        } catch (error) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center">Error loading students</td></tr>';
+        }
+    };
+    window.submitAttendance = async function() {
+        const unitId = document.getElementById('attendanceUnit').value;
+        const date = document.getElementById('attendanceDate').value;
+        const time = document.getElementById('attendanceTime').value;
+        const method = document.querySelector('input[name="attendanceMethod"]:checked').value;
+
+        if (!unitId || !date || !time) {
+            window.showToast('Please fill all required fields', 'danger');
+            return;
+        }
+
+        const records = [];
+        document.querySelectorAll('#studentAttendanceList tr').forEach(row => {
+            const statusSelect = row.querySelector('.attendance-status');
+            const remarkInput = row.querySelector('.attendance-remark');
+            if (statusSelect) {
+                records.push({
+                    student_id: statusSelect.dataset.studentId,
+                    status: statusSelect.value,
+                    remark: remarkInput ? remarkInput.value : ''
+                });
+            }
+        });
+
+        const attendanceData = {
+            unit_id: unitId,
+            date: date,
+            time: time,
+            method: method,
+            records: records
+        };
+
+        const btn = document.querySelector('#attendanceModal .btn-primary');
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch('/api/attendance/mark/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(attendanceData)
+            });
+            if (!response.ok) throw new Error('Failed to save attendance');
+            window.showToast('Attendance saved successfully', 'success');
+            window.closeModal('attendanceModal');
+            refreshDashboard();
+        } catch (error) {
+            window.showToast(error.message, 'danger');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Save Attendance';
+        }
+    };
+    async function loadUnitsForMaterial() {
+        const select = document.getElementById('materialUnit');
+        select.innerHTML = '<option value="">Loading...</option>';
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch('/api/lecturer/units/');
+            if (!response.ok) throw new Error('Failed to load units');
+            const data = await response.json();
+            select.innerHTML = '<option value="">Select Unit</option>';
+            data.forEach(unit => {
+                select.innerHTML += `<option value="${unit.id}">${unit.code} - ${unit.name}</option>`;
+            });
+        } catch (error) {
+            select.innerHTML = '<option value="">Error loading units</option>';
+        }
+    }
+    window.submitMaterialUpload = async function() {
+        const form = document.getElementById('uploadMaterialForm');
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+        const unitId = document.getElementById('materialUnit').value;
+        const title = document.getElementById('materialTitle').value;
+        const type = document.getElementById('materialType').value;
+        const description = document.getElementById('materialDescription').value;
+        const file = document.getElementById('materialFile').files[0];
+        const notify = document.getElementById('notifyStudents').checked;
+
+        const formData = new FormData();
+        formData.append('unit_id', unitId);
+        formData.append('title', title);
+        formData.append('type', type);
+        formData.append('description', description);
+        formData.append('file', file);
+        formData.append('notify_students', notify);
+
+        const btn = document.querySelector('#uploadMaterialModal .btn-primary');
+        btn.disabled = true;
+        btn.textContent = 'Uploading...';
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch('/api/materials/upload/', {
+                method: 'POST',
+                body: formData
+            });
+            if (!response.ok) throw new Error('Upload failed');
+            window.showToast('Material uploaded successfully', 'success');
+            window.closeModal('uploadMaterialModal');
+            refreshDashboard();
+        } catch (error) {
+            window.showToast(error.message, 'danger');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Upload Material';
+        }
+    };
+    async function loadUnitsForAnnouncement() {
+        const select = document.getElementById('announcementUnit');
+        select.innerHTML = '';
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch('/api/lecturer/units/');
+            if (!response.ok) throw new Error('Failed to load units');
+            const data = await response.json();
+            data.forEach(unit => {
+                select.innerHTML += `<option value="${unit.id}">${unit.code} - ${unit.name}</option>`;
+            });
+        } catch (error) {
+            select.innerHTML = '<option value="">Error loading units</option>';
+        }
+    }
+    window.submitAnnouncement = async function() {
+        const form = document.getElementById('announcementForm');
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+        const unitSelect = document.getElementById('announcementUnit');
+        const selectedUnits = Array.from(unitSelect.selectedOptions).map(opt => opt.value);
+        const title = document.getElementById('announcementTitle').value;
+        const message = document.getElementById('announcementMessage').value;
+        const priority = document.getElementById('announcementPriority').value;
+        const channels = {
+            email: document.getElementById('announceEmail').checked,
+            sms: document.getElementById('announceSMS').checked,
+            push: document.getElementById('announcePush').checked
+        };
+
+        const data = {
+            unit_ids: selectedUnits,
+            title: title,
+            message: message,
+            priority: priority,
+            channels: channels
+        };
+
+        const btn = document.querySelector('#announcementModal .btn-primary');
+        btn.disabled = true;
+        btn.textContent = 'Sending...';
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch('/api/announcements/send/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            if (!response.ok) throw new Error('Failed to send announcement');
+            window.showToast('Announcement sent successfully', 'success');
+            window.closeModal('announcementModal');
+            refreshDashboard();
+        } catch (error) {
+            window.showToast(error.message, 'danger');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Send Announcement';
+        }
+    };
+    function loadAvailabilityDataForModal() {
+        const tbody = document.getElementById('weeklyAvailability');
+        if (tbody) {
+            const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+            tbody.innerHTML = days.map(day => `
+                <tr>
+                    <td>${day}</td>
+                    <td><input type="checkbox" class="avail-check" data-day="${day.toLowerCase()}" data-slot="7-9" checked></td>
+                    <td><input type="checkbox" class="avail-check" data-day="${day.toLowerCase()}" data-slot="9-11" checked></td>
+                    <td><input type="checkbox" class="avail-check" data-day="${day.toLowerCase()}" data-slot="11-13" checked></td>
+                    <td><input type="checkbox" class="avail-check" data-day="${day.toLowerCase()}" data-slot="13-15" checked></td>
+                    <td><input type="checkbox" class="avail-check" data-day="${day.toLowerCase()}" data-slot="15-17" checked></td>
+                    <td><input type="checkbox" class="avail-check" data-day="${day.toLowerCase()}" data-slot="17-19" checked></td>
+                </tr>
+            `).join('');
+        }
+    }
+    window.toggleAvailabilityPeriod = function(period) {
+        document.getElementById('weeklySchedule').style.display = 'none';
+        document.getElementById('specificDates').style.display = 'none';
+        document.getElementById('dateRange').style.display = 'none';
+        if (period === 'weekly') {
+            document.getElementById('weeklySchedule').style.display = 'block';
+        } else if (period === 'specific') {
+            document.getElementById('specificDates').style.display = 'block';
+        } else if (period === 'range') {
+            document.getElementById('dateRange').style.display = 'block';
+        }
+    };
+    window.submitAvailability = async function() {
+        const period = document.getElementById('availabilityPeriod').value;
+        let data = { period, reason: document.getElementById('availabilityReason').value };
+
+        if (period === 'weekly') {
+            const weekly = {};
+            document.querySelectorAll('.avail-check').forEach(cb => {
+                if (!cb.checked) {
+                    const day = cb.dataset.day;
+                    const slot = cb.dataset.slot;
+                    if (!weekly[day]) weekly[day] = [];
+                    weekly[day].push(slot);
+                }
+            });
+            data.unavailable = weekly;
+        } else if (period === 'specific') {
+            data.date = document.getElementById('specificDate').value;
+            data.time_slots = [];
+        } else if (period === 'range') {
+            data.start_date = document.getElementById('rangeStart').value;
+            data.end_date = document.getElementById('rangeEnd').value;
+            data.time_slots = [];
+        }
+
+        const btn = document.querySelector('#availabilityModal .btn-primary');
+        btn.disabled = true;
+        btn.textContent = 'Updating...';
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch('/api/lecturer/availability/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            if (!response.ok) throw new Error('Failed to update availability');
+            window.showToast('Availability updated successfully', 'success');
+            window.closeModal('availabilityModal');
+            refreshDashboard();
+        } catch (error) {
+            window.showToast(error.message, 'danger');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Update Availability';
+        }
+    };
+    async function loadUnitsForRequestChange() {
+        const select = document.getElementById('requestUnit');
+        select.innerHTML = '<option value="">Select Unit (optional)</option>';
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch('/api/lecturer/units/');
+            if (!response.ok) throw new Error('Failed to load units');
+            const data = await response.json();
+            data.forEach(unit => {
+                select.innerHTML += `<option value="${unit.id}">${unit.code} - ${unit.name}</option>`;
+            });
+        } catch (error) {
+            // ignore
+        }
+    }
+    window.submitRequestChange = async function() {
+        const type = document.getElementById('requestType').value;
+        const reason = document.getElementById('requestReason').value;
+        const unitId = document.getElementById('requestUnit').value;
+
+        if (!type || !reason) {
+            window.showToast('Please fill all required fields', 'danger');
+            return;
+        }
+
+        const data = {
+            request_type: type,
+            reason: reason,
+            unit_id: unitId || null
+        };
+
+        const btn = document.querySelector('#requestChangeModal .btn-primary');
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch('/api/change-requests/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            if (!response.ok) throw new Error('Failed to submit request');
+            window.showToast('Request submitted successfully', 'success');
+            window.closeModal('requestChangeModal');
+            refreshDashboard();
+        } catch (error) {
+            window.showToast(error.message, 'danger');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Submit Request';
+        }
+    };
+
+    // ==================== OTHER ACTION FUNCTIONS ====================
+    window.viewAttendanceReport = function() {
+        window.switchDashboardSection('attendance');
+    };
+    window.exportAttendanceReport = function() {
+        const rows = [['Date', 'Unit', 'Present', 'Total']];
+        const table = document.querySelector('#attendanceContainer table');
+        if (table) {
+            table.querySelectorAll('tbody tr').forEach(row => {
+                const cells = row.querySelectorAll('td');
+                rows.push([cells[0].textContent, cells[1].textContent, cells[2].textContent, cells[3].textContent]);
+            });
+        } else {
+            rows.push(['No data', '', '', '']);
+        }
+        downloadCSV('attendance_report.csv', rows);
+        window.showToast('Attendance report exported', 'success');
+    };
+    window.showUnitMaterials = function() {
+        window.switchDashboardSection('materials');
+    };
+    window.exportSchedule = function() {
+        if (!currentScheduleData) {
+            window.showToast('No schedule data to export', 'warning');
+            return;
+        }
+        const slots = flattenLecturerSchedule(currentScheduleData);
+        const rows = [['Day', 'Time', 'Unit', 'Venue']];
+        slots.forEach(slot => {
+            rows.push([slot.day, slot.time_slot, slot.unit_code, slot.venue_name]);
+        });
+        downloadCSV('schedule.csv', rows);
+        window.showToast('Schedule exported', 'success');
+    };
+    window.printSchedule = function() {
+        window.print();
+    };
+    window.changeScheduleView = function(view) {
+        currentScheduleView = view;
+        if (document.getElementById('scheduleContent')) {
+            renderSchedule(currentScheduleData, document.getElementById('scheduleContent'));
+        }
+    };
+    window.showClassDetails = async function(id) {
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const response = await auth.authenticatedFetch(`/api/timetable-slots/${id}/`);
+            if (!response.ok) throw new Error('Failed to fetch class details');
+            const slot = await response.json();
+            const content = `
+                <p><strong>Unit:</strong> ${slot.unit_code} – ${slot.unit_name}</p>
+                <p><strong>Lecturer:</strong> ${slot.lecturer_name}</p>
+                <p><strong>Time:</strong> ${slot.day} ${slot.time_slot}</p>
+                <p><strong>Venue:</strong> ${slot.venue_name}</p>
+                <p><strong>Topic:</strong> ${slot.topic || 'TBA'}</p>
+            `;
+            document.getElementById('classDetailsContent').innerHTML = content;
+            document.getElementById('classDetailsModal').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        } catch (error) {
+            window.showToast('Could not load class details', 'danger');
+        }
+    };
+    window.addToCalendar = function() {
+        const content = document.getElementById('classDetailsContent').innerText;
+        const events = [{
+            title: 'Class Session',
+            start: '20260315T090000',
+            end: '20260315T110000',
+            location: 'Room 301',
+            description: content
+        }];
+        downloadICS('class.ics', events);
+        window.showToast('Calendar file downloaded', 'success');
+        window.closeModal('classDetailsModal');
+    };
+
+    // ==================== UTILITIES ====================
+    function downloadCSV(filename, rows) {
+        const csv = rows.map(r => r.join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+    function downloadICS(filename, events) {
+        let ics = 'BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//UniSched AI//EN\n';
+        events.forEach(e => {
+            ics += 'BEGIN:VEVENT\n';
+            ics += `SUMMARY:${e.title}\n`;
+            ics += `DTSTART:${e.start}\n`;
+            ics += `DTEND:${e.end}\n`;
+            ics += `LOCATION:${e.location}\n`;
+            ics += `DESCRIPTION:${e.description}\n`;
+            ics += 'END:VEVENT\n';
+        });
+        ics += 'END:VCALENDAR';
+        const blob = new Blob([ics], { type: 'text/calendar' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    // ==================== MODAL CLOSING ====================
+    document.addEventListener('click', function(event) {
+        if (event.target.classList.contains('modal-overlay')) {
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            });
+        }
+    });
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            });
+        }
+    });
+
+    // ==================== INIT ====================
+    document.addEventListener('DOMContentLoaded', function() {
+        const today = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        document.getElementById('currentDate').textContent = today;
+        loadOverviewData();
+    });
+</script>
+{% endblock %}

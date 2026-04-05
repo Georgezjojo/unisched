@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Venue Management · UniSched AI{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="page-title mb-0">Venue Management</h2>
+        <button class="btn btn-primary" onclick="showAddVenueModal()">
+            <i class="fas fa-plus me-2"></i>Add Venue
+        </button>
+    </div>
+
+    <!-- Filters -->
+    <div class="row g-2 mb-4">
+        <div class="col-md-6">
+            <input type="text" id="searchVenue" class="form-control" placeholder="Search venues...">
+        </div>
+        <div class="col-md-3">
+            <select id="venueTypeFilter" class="form-select">
+                <option value="">All Types</option>
+                <option value="lecture_hall">Lecture Hall</option>
+                <option value="lab">Laboratory</option>
+                <option value="seminar_room">Seminar Room</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select id="schoolFilter" class="form-select">
+                <option value="">All Schools</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Venues Grid -->
+    <div class="venues-grid" id="venuesGrid">
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Venue Modal (Bootstrap-style) -->
+<div class="modal" id="addVenueModal" tabindex="-1" style="display: none;">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Venue</h5>
+                <button type="button" class="btn-close" onclick="closeModal('addVenueModal')"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addVenueForm">
+                    <div class="mb-3">
+                        <label class="form-label">Name</label>
+                        <input type="text" name="name" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Code</label>
+                        <input type="text" name="code" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Type</label>
+                        <select name="venue_type" class="form-select" required>
+                            <option value="lecture_hall">Lecture Hall</option>
+                            <option value="lab">Laboratory</option>
+                            <option value="seminar_room">Seminar Room</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Capacity</label>
+                        <input type="number" name="capacity" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Location</label>
+                        <input type="text" name="location" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">School</label>
+                        <select name="school" class="form-select" required>
+                            <option value="">Select School</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Facilities</label>
+                        <div class="d-flex flex-wrap gap-3">
+                            <div class="form-check">
+                                <input type="checkbox" name="facilities" value="projector" class="form-check-input">
+                                <label class="form-check-label">Projector</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" name="facilities" value="whiteboard" class="form-check-input">
+                                <label class="form-check-label">Whiteboard</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" name="facilities" value="computers" class="form-check-input">
+                                <label class="form-check-label">Computers</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" name="facilities" value="ac" class="form-check-input">
+                                <label class="form-check-label">Air Conditioning</label>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('addVenueModal')">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveVenue()">Save Venue</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Keep your original custom styles (refined) -->
+<style>
+.venues-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1rem;
+}
+
+.venue-card {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: 1px solid #f0f0f0;
+}
+
+.venue-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+}
+
+.venue-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.venue-code {
+    font-size: 0.875rem;
+    color: var(--primary);
+    font-weight: 600;
+    background: #e3f2fd;
+    padding: 0.2rem 0.5rem;
+    border-radius: 20px;
+}
+
+.venue-type {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    background: #f0f0f0;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    text-transform: capitalize;
+    margin-bottom: 1rem;
+}
+
+.venue-details {
+    margin: 1rem 0;
+    font-size: 0.9rem;
+}
+
+.venue-detail {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.35rem 0;
+    border-bottom: 1px dashed #f0f0f0;
+}
+
+.venue-detail:last-child {
+    border-bottom: none;
+}
+
+.venue-facilities {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin: 1rem 0;
+}
+
+.facility-tag {
+    padding: 0.2rem 0.6rem;
+    background: #e3f2fd;
+    color: var(--primary);
+    border-radius: 20px;
+    font-size: 0.75rem;
+}
+
+.venue-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #f0f0f0;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: var(--gray);
+    grid-column: 1 / -1;
+}
+
+.empty-state .empty-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+</style>
+
+<!-- Link to external JavaScript file -->
+<script src="{% static 'js/venue_management.js' %}"></script>
+{% endblock %}

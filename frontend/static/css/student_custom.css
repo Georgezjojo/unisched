@@ -1,0 +1,294 @@
+/* ========== STUDENT DASHBOARD CUSTOM STYLES ========== */
+
+/* Stats grid (overrides the base stats-grid if needed) */
+.student-dashboard .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+/* Quick actions */
+.student-dashboard .quick-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.student-dashboard .action-btn {
+    background: white;
+    border: 1px solid #f0f0f0;
+    border-radius: var(--border-radius);
+    padding: 1rem 0.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.student-dashboard .action-btn:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--box-shadow);
+    border-color: var(--primary);
+}
+
+.student-dashboard .action-btn i {
+    font-size: 1.8rem;
+    color: var(--primary);
+}
+
+.student-dashboard .action-btn span {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--dark);
+}
+
+/* Units table */
+.student-dashboard .units-table {
+    overflow-x: auto;
+    margin-top: 1.5rem;
+    border-radius: var(--border-radius);
+    border: 1px solid #f0f0f0;
+    background: white;
+}
+
+.student-dashboard .units-table table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 700px;
+}
+
+.student-dashboard .units-table th {
+    background: var(--primary);
+    color: white;
+    padding: 1rem;
+    text-align: left;
+    font-weight: 600;
+}
+
+.student-dashboard .units-table td {
+    padding: 1rem;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.student-dashboard .units-table tr:last-child td {
+    border-bottom: none;
+}
+
+.student-dashboard .units-table tr:hover td {
+    background: #f8f9fa;
+}
+
+/* Attendance badges */
+.student-dashboard .attendance-badge {
+    padding: 0.35rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    display: inline-block;
+}
+
+.student-dashboard .badge-excellent {
+    background: rgba(6, 214, 160, 0.15);
+    color: var(--success);
+}
+
+.student-dashboard .badge-good {
+    background: rgba(255, 183, 3, 0.15);
+    color: var(--warning);
+}
+
+.student-dashboard .badge-poor {
+    background: rgba(230, 57, 70, 0.15);
+    color: var(--danger);
+}
+
+/* Progress chart container – constrained to 150px */
+.student-dashboard .progress-chart {
+    text-align: center;
+    margin: 0 auto 1rem;
+    max-width: 150px;
+    max-height: 150px;
+}
+
+.student-dashboard .progress-chart canvas {
+    width: 100% !important;
+    height: auto !important;
+}
+
+/* Schedule items (today's schedule) */
+.student-dashboard .schedule-item {
+    display: flex;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+    transition: var(--transition);
+    border-radius: var(--border-radius);
+}
+
+.student-dashboard .schedule-item:hover {
+    background: #f8f9fa;
+    transform: translateX(4px);
+}
+
+.student-dashboard .schedule-time {
+    min-width: 120px;
+    font-weight: 600;
+    color: var(--primary);
+    font-size: 0.9rem;
+}
+
+.student-dashboard .schedule-details {
+    flex: 1;
+}
+
+.student-dashboard .schedule-details h5 {
+    margin: 0 0 0.25rem 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.student-dashboard .schedule-details p {
+    margin: 0;
+    color: var(--gray);
+    font-size: 0.85rem;
+}
+
+.student-dashboard .schedule-status {
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.student-dashboard .status-upcoming {
+    background: rgba(6, 214, 160, 0.15);
+    color: var(--success);
+}
+
+.student-dashboard .status-ongoing {
+    background: rgba(255, 183, 3, 0.15);
+    color: var(--warning);
+}
+
+/* Upcoming classes list */
+.student-dashboard .upcoming-classes {
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.student-dashboard .class-item {
+    padding: 0.75rem;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.student-dashboard .class-item:hover {
+    background: #f8f9fa;
+}
+
+.student-dashboard .class-item:last-child {
+    border-bottom: none;
+}
+
+.student-dashboard .class-time {
+    font-weight: 600;
+    color: var(--primary);
+    font-size: 0.85rem;
+}
+
+.student-dashboard .class-details h5 {
+    margin: 0.25rem 0;
+    font-size: 0.9rem;
+}
+
+.student-dashboard .class-details p {
+    margin: 0;
+    color: var(--gray);
+    font-size: 0.8rem;
+}
+
+/* Notices list */
+.student-dashboard .notices {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.student-dashboard .notice-item {
+    padding: 0.75rem;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.student-dashboard .notice-item:last-child {
+    border-bottom: none;
+}
+
+.student-dashboard .notice-item h5 {
+    margin: 0 0 0.25rem 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.student-dashboard .notice-item p {
+    margin: 0 0 0.25rem 0;
+    color: var(--gray);
+    font-size: 0.8rem;
+}
+
+.student-dashboard .notice-item small {
+    color: var(--gray);
+    font-size: 0.7rem;
+}
+
+/* Progress stats (credits, GPA) */
+.student-dashboard .progress-stats {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 1rem;
+}
+
+.student-dashboard .stat {
+    text-align: center;
+}
+
+.student-dashboard .stat strong {
+    display: block;
+    font-size: 1.5rem;
+    color: var(--primary);
+}
+
+.student-dashboard .stat span {
+    font-size: 0.85rem;
+    color: var(--gray);
+}
+
+/* Responsive tweaks */
+@media (max-width: 768px) {
+    .student-dashboard .schedule-item {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .student-dashboard .schedule-time {
+        min-width: 100%;
+    }
+    .student-dashboard .quick-actions {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .student-dashboard .progress-stats {
+        flex-direction: column;
+        gap: 1rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .student-dashboard .quick-actions {
+        grid-template-columns: 1fr;
+    }
+}

@@ -1,0 +1,196 @@
+/* ========== ADMIN DASHBOARD CUSTOM STYLES ========== */
+
+/* Stats grid (already defined in dashboard.css, but can be overridden) */
+.admin-dashboard .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+/* Stat cards */
+.admin-dashboard .stat-card {
+    background: white;
+    padding: 1.5rem;
+    border-radius: var(--border-radius);
+    box-shadow: var(--box-shadow);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: var(--transition);
+    border: 1px solid #f0f0f0;
+}
+
+.admin-dashboard .stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+}
+
+.admin-dashboard .stat-icon {
+    font-size: 2.5rem;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(67, 97, 238, 0.1);
+    color: var(--primary);
+    border-radius: 12px;
+}
+
+.admin-dashboard .stat-info h3 {
+    font-size: 2rem;
+    margin: 0;
+    color: var(--dark);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.admin-dashboard .stat-info p {
+    margin: 0;
+    color: var(--gray);
+    font-size: 0.875rem;
+}
+
+/* Health metrics (two‑column grid) */
+.admin-dashboard .health-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.admin-dashboard .metric {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background: #f8f9fa;
+    border-radius: var(--border-radius);
+    font-size: 0.9rem;
+    border: 1px solid #f0f0f0;
+}
+
+.admin-dashboard .metric span:first-child {
+    color: var(--gray);
+}
+
+.admin-dashboard .metric strong {
+    color: var(--dark);
+}
+
+/* Quick actions grid */
+.admin-dashboard .quick-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.admin-dashboard .action-btn {
+    background: white;
+    border: 1px solid #f0f0f0;
+    border-radius: var(--border-radius);
+    padding: 1rem 0.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.admin-dashboard .action-btn:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--box-shadow);
+    border-color: var(--primary);
+    background: white;
+}
+
+.admin-dashboard .action-btn i {
+    font-size: 1.8rem;
+    color: var(--primary);
+}
+
+.admin-dashboard .action-btn span {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--dark);
+}
+
+/* System status indicator (used in sidebar? kept for compatibility) */
+.admin-dashboard .system-status {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.admin-dashboard .status-indicator {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.admin-dashboard .online {
+    background: var(--success);
+    box-shadow: 0 0 10px rgba(6, 214, 160, 0.5);
+}
+
+/* Pending approvals list */
+.admin-dashboard .pending-list {
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.admin-dashboard .pending-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.admin-dashboard .pending-item:last-child {
+    border-bottom: none;
+}
+
+/* Activity feed */
+.admin-dashboard .activity-feed {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.admin-dashboard .activity-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.admin-dashboard .activity-item:last-child {
+    border-bottom: none;
+}
+
+.admin-dashboard .activity-item i {
+    width: 24px;
+    text-align: center;
+    font-size: 1.2rem;
+}
+
+/* Responsive tweaks */
+@media (max-width: 768px) {
+    .admin-dashboard .health-metrics {
+        grid-template-columns: 1fr;
+    }
+    .admin-dashboard .quick-actions {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 576px) {
+    .admin-dashboard .quick-actions {
+        grid-template-columns: 1fr;
+    }
+}

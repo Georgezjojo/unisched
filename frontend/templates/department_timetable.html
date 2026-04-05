@@ -1,0 +1,303 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Department Timetable{% endblock %}
+
+{% block extra_css %}
+<style>
+    .timetable-container {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .timetable-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+    .week-selector {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+    .week-selector button {
+        padding: 5px 15px;
+        background: #007bff;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+    .week-selector button:disabled {
+        background: #6c757d;
+        cursor: not-allowed;
+    }
+    .week-selector span {
+        font-weight: bold;
+        min-width: 100px;
+        text-align: center;
+    }
+    .export-buttons {
+        display: flex;
+        gap: 10px;
+    }
+    .export-buttons button {
+        padding: 5px 15px;
+        background: #28a745;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+    .timetable-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    .timetable-table th, .timetable-table td {
+        border: 1px solid #dee2e6;
+        padding: 12px;
+        text-align: left;
+        vertical-align: top;
+    }
+    .timetable-table th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+    }
+    .timetable-table td {
+        min-height: 100px;
+    }
+    .slot-item {
+        background: #e9ecef;
+        margin-bottom: 8px;
+        padding: 8px;
+        border-radius: 4px;
+        font-size: 0.9em;
+    }
+    .slot-item .unit-code {
+        font-weight: bold;
+        color: #007bff;
+    }
+    .slot-item .time {
+        font-size: 0.8em;
+        color: #6c757d;
+    }
+    .slot-item .venue {
+        font-size: 0.8em;
+        margin-top: 4px;
+    }
+    .loading {
+        text-align: center;
+        padding: 50px;
+    }
+    .error-message {
+        color: #dc3545;
+        text-align: center;
+        padding: 20px;
+    }
+    .empty-message {
+        text-align: center;
+        padding: 40px;
+        color: #6c757d;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="timetable-container" id="department-timetable" data-department-id="{{ department_id }}">
+        <div class="timetable-header">
+            <h2>Department Timetable</h2>
+            <div class="controls">
+                <div class="week-selector mb-2">
+                    <button id="prevWeek" class="btn btn-secondary">Previous Week</button>
+                    <span id="weekDisplay">Week 1</span>
+                    <button id="nextWeek" class="btn btn-secondary">Next Week</button>
+                </div>
+                <div class="export-buttons">
+                    <button id="exportPdf" class="btn btn-success">Export PDF</button>
+                    <button id="exportExcel" class="btn btn-success">Export Excel</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="timetableContent">
+            <div class="loading">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p>Loading timetable...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function() {
+        const container = document.getElementById('department-timetable');
+        const departmentId = container ? parseInt(container.dataset.departmentId) : null;
+        if (!departmentId) {
+            console.error('Department ID not found');
+            document.getElementById('timetableContent').innerHTML = '<div class="error-message">Department ID missing</div>';
+            return;
+        }
+
+        let currentWeek = 1;
+        let totalWeeks = 16;
+
+        const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+        const timeSlots = [
+            '07:00-09:00', '09:00-11:00', '11:00-13:00',
+            '13:00-15:00', '15:00-17:00', '17:00-19:00'
+        ];
+
+        // Helper to make authenticated requests
+        async function authFetch(url, options = {}) {
+            if (typeof authManager !== 'undefined' && authManager.authenticatedFetch) {
+                return authManager.authenticatedFetch(url, options);
+            }
+            const token = localStorage.getItem('access_token');
+            const headers = {
+                'Content-Type': 'application/json',
+                ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+                ...options.headers
+            };
+            const response = await fetch(url, { ...options, headers });
+            if (!response.ok && response.status === 401) {
+                if (typeof authManager !== 'undefined' && authManager.logout) authManager.logout(true);
+                else window.location.href = '/login/';
+                throw new Error('Unauthorized');
+            }
+            return response;
+        }
+
+        async function fetchTimetable(week) {
+            try {
+                const response = await authFetch(`/api/timetables/department/${departmentId}/week/?week=${week}`);
+                if (!response.ok) {
+                    throw new Error('Failed to fetch timetable');
+                }
+                const data = await response.json();
+                renderTimetable(data);
+            } catch (error) {
+                console.error('Error fetching timetable:', error);
+                const contentDiv = document.getElementById('timetableContent');
+                contentDiv.innerHTML = `
+                    <div class="error-message">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <p>Error loading timetable: ${escapeHtml(error.message)}</p>
+                        <button id="retryBtn" class="btn btn-primary">Retry</button>
+                    </div>
+                `;
+                document.getElementById('retryBtn').addEventListener('click', () => fetchTimetable(currentWeek));
+            }
+        }
+
+        function renderTimetable(slots) {
+            const container = document.getElementById('timetableContent');
+            if (!slots || slots.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-message">
+                        <i class="fas fa-calendar-alt"></i>
+                        <p>No timetable slots found for this week.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Build grid: days × time slots
+            const grid = {};
+            days.forEach(day => {
+                grid[day] = {};
+                timeSlots.forEach(slot => {
+                    grid[day][slot] = [];
+                });
+            });
+
+            slots.forEach(slot => {
+                // slot.day is expected as string, e.g., 'Monday'
+                if (grid[slot.day] && grid[slot.day][slot.time_slot]) {
+                    grid[slot.day][slot.time_slot].push(slot);
+                }
+            });
+
+            // Build table HTML
+            let html = '<table class="timetable-table">';
+            html += '<thead><tr><th>Time / Day</th>';
+            days.forEach(day => {
+                html += `<th>${escapeHtml(day)}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+
+            timeSlots.forEach(timeSlot => {
+                html += `<tr><td class="time-slot"><strong>${escapeHtml(timeSlot)}</strong></td>`;
+                days.forEach(day => {
+                    const slotsForCell = grid[day][timeSlot];
+                    html += '<td>';
+                    if (slotsForCell.length > 0) {
+                        slotsForCell.forEach(slot => {
+                            html += `
+                                <div class="slot-item">
+                                    <div class="unit-code">${escapeHtml(slot.unit_code || slot.unit_name)}</div>
+                                    <div class="time">${escapeHtml(slot.time_slot)}</div>
+                                    <div class="venue">Venue: ${escapeHtml(slot.venue_name || slot.venue)}</div>
+                                    <div class="lecturer">Lecturer: ${escapeHtml(slot.lecturer_name || slot.lecturer)}</div>
+                                </div>
+                            `;
+                        });
+                    } else {
+                        html += '<div style="color:#ccc;">—</div>';
+                    }
+                    html += '</td>';
+                });
+                html += '</tr>';
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function updateWeekDisplay() {
+            document.getElementById('weekDisplay').innerText = `Week ${currentWeek}`;
+            fetchTimetable(currentWeek);
+        }
+
+        document.getElementById('prevWeek').addEventListener('click', () => {
+            if (currentWeek > 1) {
+                currentWeek--;
+                updateWeekDisplay();
+            }
+        });
+
+        document.getElementById('nextWeek').addEventListener('click', () => {
+            if (currentWeek < totalWeeks) {
+                currentWeek++;
+                updateWeekDisplay();
+            }
+        });
+
+        document.getElementById('exportPdf').addEventListener('click', () => {
+            window.location.href = `/api/timetables/department/${departmentId}/export/pdf/?week=${currentWeek}`;
+        });
+
+        document.getElementById('exportExcel').addEventListener('click', () => {
+            window.location.href = `/api/timetables/department/${departmentId}/export/excel/?week=${currentWeek}`;
+        });
+
+        // Initial load
+        fetchTimetable(currentWeek);
+    })();
+</script>
+{% endblock %}

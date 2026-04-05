@@ -1,0 +1,106 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Your Daily Schedule - {{ current_date|date:"F j, Y" }}{% endblock %}
+
+{% block content %}
+<h2>📅 Your Schedule for Today</h2>
+
+<p>Good morning {{ user.first_name }}! 👋</p>
+
+<p>Here's your schedule for <strong>{{ current_date|date:"l, F j, Y" }}</strong>.</p>
+
+{% if todays_slots %}
+<div class="info-box">
+    <h3>📚 Today's Classes ({{ todays_slots|length }})</h3>
+    
+    {% for slot in todays_slots %}
+    <div class="timetable-entry" style="margin-bottom: 15px;">
+        <div class="timetable-time">
+            {{ slot.start_time|time:"g:i A" }} - {{ slot.end_time|time:"g:i A" }}
+            ({{ slot.duration }} hours)
+        </div>
+        <div><strong>{{ slot.unit.unit_code }}: {{ slot.unit.unit_name }}</strong></div>
+        <div class="timetable-details">
+            <strong>Lecturer:</strong> {{ slot.lecturer.full_name }}<br>
+            <strong>Venue:</strong> {{ slot.venue.name }} ({{ slot.venue.code }})<br>
+            <strong>Type:</strong> {{ slot.get_slot_type_display }}<br>
+            {% if slot.notes %}
+            <strong>Notes:</strong> {{ slot.notes }}<br>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<h3>📋 Quick Summary</h3>
+<ul>
+    <li><strong>Total classes today:</strong> {{ todays_slots|length }}</li>
+    <li><strong>First class:</strong> {{ todays_slots.0.start_time|time:"g:i A" }}</li>
+    <li><strong>Last class:</strong> {{ todays_slots|last.end_time|time:"g:i A" }}</li>
+    <li><strong>Total hours:</strong> {{ total_hours }} hours</li>
+</ul>
+
+{% if upcoming_assignments %}
+<div class="warning-box">
+    <h4>📝 Upcoming Assignments Due Today</h4>
+    <ul>
+        {% for assignment in upcoming_assignments %}
+        <li><strong>{{ assignment.unit.unit_code }}:</strong> {{ assignment.title }} (Due: {{ assignment.due_date|time:"g:i A" }})</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% else %}
+<div class="info-box">
+    <h3>🎉 No Classes Scheduled Today!</h3>
+    <p>You have no classes scheduled for today. Enjoy your free time!</p>
+    
+    {% if upcoming_slots %}
+    <p><strong>Next class:</strong> {{ upcoming_slots.0.day_of_week }} at {{ upcoming_slots.0.start_time|time:"g:i A" }}</p>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if weather_info %}
+<div class="info-box">
+    <h3>🌤️ Today's Weather</h3>
+    <p><strong>Condition:</strong> {{ weather_info.condition }}</p>
+    <p><strong>Temperature:</strong> {{ weather_info.temperature }}°C</p>
+    <p><strong>Recommendation:</strong> {{ weather_info.recommendation }}</p>
+</div>
+{% endif %}
+
+<h3>📌 Important Reminders</h3>
+<ul>
+    <li>⏰ Arrive at least 5 minutes before class starts</li>
+    <li>📱 Bring any required materials or devices</li>
+    <li>💧 Stay hydrated throughout the day</li>
+    <li>🍎 Don't forget to take breaks and eat</li>
+</ul>
+
+{% if announcements %}
+<div class="info-box">
+    <h3>📢 Today's Announcements</h3>
+    {% for announcement in announcements %}
+    <div style="margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #eee;">
+        <strong>{{ announcement.title }}</strong><br>
+        {{ announcement.message|truncatechars:100 }}
+        {% if announcement.url %}
+        <a href="{{ announcement.url }}">Read more</a>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<p style="text-align: center; margin-top: 30px;">
+    <a href="https://timetable.university.edu/dashboard" class="button">Go to Dashboard</a>
+    <a href="https://timetable.university.edu/timetable" class="button" style="background-color: #27ae60;">View Weekly Timetable</a>
+</p>
+
+<p><em>"The secret of getting ahead is getting started." - Mark Twain</em></p>
+
+<p>Have a productive day!<br>
+<strong>University Timetable System</strong></p>
+{% endblock %}

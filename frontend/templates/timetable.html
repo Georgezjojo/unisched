@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}My Timetable · UniSched AI{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/timetable_custom.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="timetable-wrapper">
+    <!-- Header with view toggle -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <h2 class="page-title">My Timetable</h2>
+        <div class="btn-group" role="group">
+            <button class="btn btn-outline-primary active" data-view="week">Week</button>
+            <button class="btn btn-outline-primary" data-view="day">Day</button>
+            <button class="btn btn-outline-primary" data-view="list">List</button>
+        </div>
+    </div>
+
+    <!-- Week navigation (shown for week view) -->
+    <div class="d-flex justify-content-between align-items-center bg-light p-3 rounded-3 mb-3" id="weekNav">
+        <button class="btn btn-sm btn-outline-secondary" id="prevWeek">
+            <i class="fas fa-chevron-left me-2"></i>Previous Week
+        </button>
+        <span class="fw-semibold text-primary" id="currentWeek">Week 1</span>
+        <button class="btn btn-sm btn-outline-secondary" id="nextWeek">
+            Next Week<i class="fas fa-chevron-right ms-2"></i>
+        </button>
+    </div>
+
+    <!-- Day navigation (hidden by default) -->
+    <div class="d-flex justify-content-between align-items-center bg-light p-3 rounded-3 mb-3" id="dayNav" style="display: none;">
+        <button class="btn btn-sm btn-outline-secondary" id="prevDay">
+            <i class="fas fa-chevron-left me-2"></i>Previous Day
+        </button>
+        <span class="fw-semibold text-primary" id="currentDay">Monday</span>
+        <button class="btn btn-sm btn-outline-secondary" id="nextDay">
+            Next Day<i class="fas fa-chevron-right ms-2"></i>
+        </button>
+    </div>
+
+    <!-- Timetable view container -->
+    <div class="card">
+        <div class="card-body" id="timetableView">
+            <!-- Timetable will be loaded via JavaScript -->
+            <div class="text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Custom styles for timetable – these complement the base CSS */
+.timetable-wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+/* Week View Grid */
+.timetable-week {
+    display: grid;
+    grid-template-columns: 100px repeat(5, 1fr);
+    gap: 1px;
+    background: var(--border-color, #dee2e6);
+    border: 1px solid var(--border-color, #dee2e6);
+    border-radius: 8px;
+    overflow: hidden;
+}
+.timetable-header {
+    background: var(--primary, #0d6efd);
+    color: white;
+    padding: 1rem;
+    text-align: center;
+    font-weight: 600;
+}
+.timetable-time {
+    background: #f8f9fa;
+    padding: 1rem;
+    text-align: center;
+    font-weight: 500;
+    border-right: 1px solid var(--border-color, #dee2e6);
+}
+.timetable-cell {
+    background: white;
+    padding: 0.5rem;
+    min-height: 80px;
+    transition: all 0.2s ease;
+}
+.timetable-cell:hover {
+    background: #f8f9fa;
+}
+.timetable-cell.has-class {
+    background: #e3f2fd;
+    border-left: 4px solid var(--primary, #0d6efd);
+}
+.class-block {
+    font-size: 0.875rem;
+    padding: 0.5rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.class-block:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.class-code {
+    font-weight: 600;
+    color: var(--primary, #0d6efd);
+}
+.class-venue {
+    font-size: 0.75rem;
+    color: var(--gray, #6c757d);
+}
+
+/* Day View */
+.timetable-day {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.day-slot {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 1rem;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+    align-items: center;
+}
+.slot-time {
+    font-weight: 600;
+    color: var(--primary, #0d6efd);
+}
+
+/* List View */
+.timetable-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+.list-item {
+    display: grid;
+    grid-template-columns: 100px 120px 1fr 100px;
+    gap: 1rem;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.list-item:hover {
+    background: #e9ecef;
+    transform: translateX(5px);
+}
+.list-day {
+    font-weight: 600;
+    color: var(--primary, #0d6efd);
+}
+.list-time { color: var(--dark, #212529); }
+.list-course { font-weight: 500; }
+.list-venue { color: var(--gray, #6c757d); font-size: 0.875rem; }
+
+/* Empty state */
+.empty-timetable {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--gray, #6c757d);
+}
+.empty-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .timetable-week {
+        grid-template-columns: 80px repeat(5, 1fr);
+        font-size: 0.75rem;
+    }
+    .list-item {
+        grid-template-columns: 1fr;
+        gap: 0.25rem;
+    }
+    .d-flex.flex-wrap {
+        flex-direction: column;
+        align-items: stretch !important;
+    }
+    .btn-group {
+        margin-top: 0.5rem;
+    }
+}
+</style>
+
+<script src="{% static 'js/timetable.js' %}"></script>
+{% endblock %}

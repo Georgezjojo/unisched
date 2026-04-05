@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Terms of Service · UniSched AI{% endblock %}
+
+{% block page_title %}Terms of Service{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active" aria-current="page">Terms of Service</li>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="text-center mb-5">
+        <h2 class="display-6 fw-bold">Terms of Service</h2>
+        <p class="text-muted">Last updated: {% now "F Y" %}</p>
+    </div>
+
+    <!-- Introduction Card -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex align-items-center mb-3">
+                <div class="rounded-circle bg-primary bg-opacity-10 p-3 me-3">
+                    <i class="fas fa-file-contract fa-2x text-primary"></i>
+                </div>
+                <h5 class="mb-0">Agreement to Terms</h5>
+            </div>
+            <p class="text-muted">
+                Welcome to UniSched AI, the timetable management system operated by the University of Embu. 
+                By accessing or using our service, you agree to be bound by these Terms of Service. 
+                If you disagree with any part of the terms, you may not access the service.
+            </p>
+        </div>
+    </div>
+
+    <!-- Terms Grid -->
+    <div class="row g-4">
+        <!-- Description of Service -->
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="rounded-circle bg-info bg-opacity-10 p-2 me-2">
+                            <i class="fas fa-cogs text-info"></i>
+                        </div>
+                        <h5 class="mb-0">Description of Service</h5>
+                    </div>
+                    <p class="text-muted">UniSched AI provides an AI-powered platform for creating, managing, and viewing academic timetables. The service includes features such as:</p>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-check text-success me-2"></i>Personalised timetable views</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Real-time notifications</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Attendance tracking</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Course material sharing</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Accounts -->
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="rounded-circle bg-success bg-opacity-10 p-2 me-2">
+                            <i class="fas fa-user-circle text-success"></i>
+                        </div>
+                        <h5 class="mb-0">User Accounts</h5>
+                    </div>
+                    <p class="text-muted">To use certain features, you must create an account. You are responsible for:</p>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-arrow-right text-primary me-2"></i>Maintaining confidentiality of your credentials</li>
+                        <li><i class="fas fa-arrow-right text-primary me-2"></i>All activities that occur under your account</li>
+                        <li><i class="fas fa-arrow-right text-primary me-2"></i>Notifying us immediately of any unauthorised use</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Acceptable Use -->
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="rounded-circle bg-warning bg-opacity-10 p-2 me-2">
+                            <i class="fas fa-ban text-warning"></i>
+                        </div>
+                        <h5 class="mb-0">Acceptable Use</h5>
+                    </div>
+                    <p class="text-muted">You agree not to use the service to:</p>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-times text-danger me-2"></i>Violate any laws or regulations</li>
+                        <li><i class="fas fa-times text-danger me-2"></i>Infringe on intellectual property rights</li>
+                        <li><i class="fas fa-times text-danger me-2"></i>Transmit malicious code or interfere with the system</li>
+                        <li><i class="fas fa-times text-danger me-2"></i>Attempt to gain unauthorised access to other accounts</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Intellectual Property -->
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="rounded-circle bg-danger bg-opacity-10 p-2 me-2">
+                            <i class="fas fa-copyright text-danger"></i>
+                        </div>
+                        <h5 class="mb-0">Intellectual Property</h5>
+                    </div>
+                    <p class="text-muted">The service and its original content, features, and functionality are owned by the University of Embu and are protected by international copyright, trademark, and other intellectual property laws.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Termination -->
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="rounded-circle bg-secondary bg-opacity-10 p-2 me-2">
+                            <i class="fas fa-stop-circle text-secondary"></i>
+                        </div>
+                        <h5 class="mb-0">Termination</h5>
+                    </div>
+                    <p class="text-muted">We may terminate or suspend your account immediately, without prior notice or liability, for any reason whatsoever, including without limitation if you breach the Terms. Upon termination, your right to use the service will cease immediately.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Disclaimer of Warranties -->
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="rounded-circle bg-dark bg-opacity-10 p-2 me-2">
+                            <i class="fas fa-exclamation-triangle text-dark"></i>
+                        </div>
+                        <h5 class="mb-0">Disclaimer of Warranties</h5>
+                    </div>
+                    <p class="text-muted">The service is provided on an "AS IS" and "AS AVAILABLE" basis. The University of Embu makes no representations or warranties of any kind, express or implied, regarding the operation or availability of the service.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Limitation of Liability -->
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-body p-4">
+            <div class="d-flex align-items-center mb-3">
+                <div class="rounded-circle bg-primary bg-opacity-10 p-2 me-2">
+                    <i class="fas fa-balance-scale text-primary"></i>
+                </div>
+                <h5 class="mb-0">Limitation of Liability</h5>
+            </div>
+            <p class="text-muted">In no event shall the University of Embu, nor its directors, employees, partners, or agents, be liable for any indirect, incidental, special, consequential, or punitive damages, including without limitation, loss of profits, data, use, goodwill, or other intangible losses, resulting from (i) your use or inability to use the service; (ii) any unauthorized access to or use of our servers and/or any personal information stored therein.</p>
+        </div>
+    </div>
+
+    <!-- Governing Law -->
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-body p-4">
+            <div class="d-flex align-items-center mb-3">
+                <div class="rounded-circle bg-success bg-opacity-10 p-2 me-2">
+                    <i class="fas fa-gavel text-success"></i>
+                </div>
+                <h5 class="mb-0">Governing Law</h5>
+            </div>
+            <p class="text-muted">These Terms shall be governed and construed in accordance with the laws of the Republic of Kenya, without regard to its conflict of law provisions. Any legal action or proceeding arising under these Terms will be brought exclusively in the courts of Kenya.</p>
+        </div>
+    </div>
+
+    <!-- Changes to Terms -->
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-body p-4">
+            <div class="d-flex align-items-center mb-3">
+                <div class="rounded-circle bg-warning bg-opacity-10 p-2 me-2">
+                    <i class="fas fa-history text-warning"></i>
+                </div>
+                <h5 class="mb-0">Changes to Terms</h5>
+            </div>
+            <p class="text-muted">We reserve the right to modify or replace these Terms at any time. If a revision is material, we will try to provide at least 30 days' notice prior to any new terms taking effect. By continuing to access or use our service after those revisions become effective, you agree to be bound by the revised terms.</p>
+        </div>
+    </div>
+
+    <!-- Contact Information -->
+    <div class="card shadow-sm border-0 mt-4 bg-light">
+        <div class="card-body p-4 text-center">
+            <h5 class="mb-3">Contact Us</h5>
+            <p class="mb-2">If you have any questions about these Terms, please contact us:</p>
+            <ul class="list-unstyled">
+                <li class="mb-1"><i class="fas fa-envelope me-2 text-primary"></i> <a href="mailto:legal@embu.ac.ke">legal@embu.ac.ke</a></li>
+                <li class="mb-1"><i class="fas fa-phone-alt me-2 text-primary"></i> +254 712 345 678</li>
+                <li class="mb-1"><i class="fas fa-map-marker-alt me-2 text-primary"></i> University of Embu, P.O. Box 6-60100, Embu, Kenya</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,502 @@
+/* ========== AUTHENTICATION PAGES CUSTOM STYLES ========== */
+
+/* -------------------- Base Wrapper -------------------- */
+.auth-wrapper {
+    min-height: calc(100vh - 120px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+}
+
+/* -------------------- Card -------------------- */
+.auth-card {
+    background: white;
+    border-radius: 24px;
+    box-shadow: var(--box-shadow);
+    width: 100%;
+    max-width: 450px;
+    overflow: hidden;
+    border: 1px solid #f0f0f0;
+    animation: fadeInUp 0.5s ease;
+}
+
+/* Larger card for registration */
+.auth-card.auth-card-lg {
+    max-width: 1000px;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* -------------------- Header -------------------- */
+.auth-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    padding: 2.5rem 2rem;
+    text-align: center;
+    color: white;
+}
+
+.auth-header img {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.3);
+    padding: 5px;
+    background: white;
+    margin-bottom: 1rem;
+}
+
+.auth-header h2 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.auth-header p {
+    opacity: 0.9;
+    font-size: 0.95rem;
+}
+
+/* -------------------- Body -------------------- */
+.auth-body {
+    padding: 2.5rem 2rem;
+}
+
+/* -------------------- Form Sections (Registration) -------------------- */
+.form-section {
+    background: #f8faff;
+    border-radius: 24px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.form-section h3 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--dark);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.form-section h3 i {
+    color: var(--primary);
+    font-size: 1.4rem;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+}
+
+/* -------------------- Form Elements (Common) -------------------- */
+.form-group {
+    margin-bottom: 0;
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: var(--dark);
+    font-size: 0.9rem;
+}
+
+.form-control,
+.form-select {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 2px solid #e9ecf2;
+    border-radius: 16px;
+    font-size: 1rem;
+    transition: all 0.2s;
+    background: white;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.15);
+    outline: none;
+}
+
+.form-text {
+    font-size: 0.85rem;
+    color: var(--gray);
+    margin-top: 0.25rem;
+}
+
+/* -------------------- Input with Icon (Login) -------------------- */
+.input-wrapper {
+    position: relative;
+}
+
+.input-wrapper i {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gray);
+    font-size: 1.1rem;
+    transition: color 0.2s;
+}
+
+.input-wrapper input,
+.input-wrapper select,
+.input-wrapper textarea {
+    padding: 0.85rem 1rem 0.85rem 3rem;
+}
+
+.input-wrapper input:focus + i,
+.input-wrapper select:focus + i,
+.input-wrapper textarea:focus + i {
+    color: var(--primary);
+}
+
+/* -------------------- Password Toggle -------------------- */
+.password-input {
+    position: relative;
+}
+
+.password-toggle {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    color: var(--gray);
+    transition: color 0.2s;
+    background: none;
+    border: none;
+    padding: 8px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.password-toggle:hover {
+    color: var(--primary);
+    background: rgba(67, 97, 238, 0.1);
+}
+
+.password-strength {
+    margin-top: 0.5rem;
+}
+
+.strength-meter {
+    height: 4px;
+    background: #e9ecf2;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.strength-bar {
+    height: 100%;
+    width: 0;
+    transition: width 0.3s, background-color 0.3s;
+}
+
+.password-match {
+    font-size: 0.85rem;
+    margin-top: 0.25rem;
+}
+
+/* -------------------- Checkboxes -------------------- */
+.form-check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1rem 0;
+}
+
+.form-check-input {
+    width: 1.2rem;
+    height: 1.2rem;
+    cursor: pointer;
+    accent-color: var(--primary);
+}
+
+.form-check-label {
+    color: var(--gray);
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.form-check-label a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.form-check-label a:hover {
+    text-decoration: underline;
+}
+
+/* -------------------- Login Specific Options -------------------- */
+.form-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.forgot-password {
+    color: var(--primary);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: color 0.2s;
+}
+
+.forgot-password:hover {
+    color: var(--secondary);
+    text-decoration: underline;
+}
+
+/* -------------------- Buttons -------------------- */
+.auth-btn,
+.btn-register {
+    width: 100%;
+    padding: 1rem;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    border: none;
+    border-radius: 16px;
+    color: white;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(67, 97, 238, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.auth-btn:hover,
+.btn-register:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(67, 97, 238, 0.5);
+}
+
+.auth-btn:active,
+.btn-register:active {
+    transform: translateY(0);
+}
+
+.auth-btn.loading,
+.btn-register.loading {
+    pointer-events: none;
+    opacity: 0.8;
+}
+
+.auth-btn.loading .button-text,
+.btn-register.loading .button-text {
+    display: none;
+}
+
+.auth-btn.loading .button-loader,
+.btn-register.loading .button-loader {
+    display: inline-block;
+}
+
+.button-loader {
+    display: none;
+}
+
+/* -------------------- Loading Spinner -------------------- */
+.loading-spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* -------------------- Multi-Select (Units) -------------------- */
+select[multiple] {
+    height: auto;
+    min-height: 120px;
+    padding: 0.5rem;
+}
+
+select[multiple] option {
+    padding: 0.5rem;
+    border-radius: 8px;
+    margin: 2px 0;
+}
+
+select[multiple] option:checked {
+    background: var(--primary) linear-gradient(0deg, var(--primary) 0%, var(--primary) 100%);
+    color: white;
+}
+
+/* -------------------- Footer -------------------- */
+.auth-footer {
+    text-align: center;
+    margin-top: 1.5rem;
+    color: var(--gray);
+    font-size: 0.9rem;
+}
+
+.auth-footer a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s;
+}
+
+.auth-footer a:hover {
+    color: var(--secondary);
+    text-decoration: underline;
+}
+
+/* -------------------- Divider (optional) -------------------- */
+.auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 1.5rem 0;
+    color: var(--gray);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #f0f0f0;
+}
+
+/* -------------------- Role Badges (for demo) -------------------- */
+.auth-role-badges {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+}
+
+.auth-role-badge {
+    background: rgba(67, 97, 238, 0.08);
+    padding: 0.5rem 1rem;
+    border-radius: 40px;
+    font-size: 0.8rem;
+    color: var(--primary);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: background 0.2s;
+}
+
+.auth-role-badge:hover {
+    background: rgba(67, 97, 238, 0.15);
+}
+
+.auth-role-badge i {
+    font-size: 0.9rem;
+}
+
+/* -------------------- Demo Credentials Box -------------------- */
+.auth-demo {
+    background: #f4f4fc;
+    border-radius: 14px;
+    padding: 1rem 1.5rem;
+    margin-bottom: 2rem;
+    border-left: 5px solid var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+}
+
+.auth-demo i {
+    font-size: 2rem;
+    color: var(--primary);
+}
+
+.auth-demo p {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.auth-demo code {
+    background: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 30px;
+    font-size: 0.85rem;
+    color: var(--primary);
+    font-weight: 600;
+    border: 1px solid #e0e0f0;
+}
+
+/* -------------------- Alert Messages -------------------- */
+.auth-alert {
+    padding: 1rem 1.25rem;
+    border-radius: 14px;
+    margin-bottom: 1.5rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.auth-alert-danger {
+    background: #ffe9e9;
+    color: #c41e1e;
+    border-left: 5px solid #c41e1e;
+}
+
+.auth-alert-success {
+    background: #e3f8e8;
+    color: #0f6e3f;
+    border-left: 5px solid #0f6e3f;
+}
+
+.auth-alert i {
+    font-size: 1.25rem;
+}
+
+/* -------------------- Responsive -------------------- */
+@media (max-width: 768px) {
+    .auth-card.auth-card-lg {
+        max-width: 100%;
+    }
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+    .auth-header {
+        padding: 2rem 1.5rem;
+    }
+    .auth-header h2 {
+        font-size: 1.5rem;
+    }
+    .auth-body {
+        padding: 2rem 1.5rem;
+    }
+    .auth-demo {
+        flex-direction: column;
+        text-align: center;
+    }
+}

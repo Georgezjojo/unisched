@@ -1,0 +1,508 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Generate Timetable · UniSched AI{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/timetable_custom.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="generate-timetable-wrapper">
+    <!-- Page Header -->
+    <div class="text-center mb-5">
+        <h2 class="page-title">Generate Timetable</h2>
+        <p class="text-muted">AI‑powered timetable generation with advanced constraints</p>
+    </div>
+
+    <!-- Steps Indicator -->
+    <div class="generation-steps mb-4">
+        <div class="steps-indicator">
+            <div class="step active" data-step="1">
+                <div class="step-number">1</div>
+                <div class="step-label">Configuration</div>
+            </div>
+            <div class="step" data-step="2">
+                <div class="step-number">2</div>
+                <div class="step-label">Constraints</div>
+            </div>
+            <div class="step" data-step="3">
+                <div class="step-number">3</div>
+                <div class="step-label">Generation</div>
+            </div>
+            <div class="step" data-step="4">
+                <div class="step-number">4</div>
+                <div class="step-label">Review</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 1: Configuration -->
+    <div class="generation-step active" id="step1">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Step 1: Configuration</h5>
+                <small class="text-muted">Configure basic parameters for timetable generation</small>
+            </div>
+            <div class="card-body">
+                <div class="configuration-form">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="generationScope" class="form-label">Generation Scope</label>
+                            <select id="generationScope" class="form-select" required onchange="timetableGenerator.handleScopeChange(this.value)">
+                                <option value="">Select Scope</option>
+                                <option value="school">Specific School</option>
+                                <option value="department">Specific Department</option>
+                                <option value="course">Specific Course</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6" id="scopeSelection" style="display: none;">
+                            <label for="scopeValue" class="form-label" id="scopeLabel"></label>
+                            <select id="scopeValue" class="form-select"></select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-6">
+                            <label for="academicYear" class="form-label">Academic Year</label>
+                            <select id="academicYear" class="form-select" required>
+                                <!-- Options will be populated dynamically by JavaScript -->
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="semester" class="form-label">Semester</label>
+                            <select id="semester" class="form-select" required>
+                                <option value="">Select Semester</option>
+                                <option value="1">Semester 1</option>
+                                <option value="2">Semester 2</option>
+                                <option value="3">Semester 3</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-6">
+                            <label for="startDate" class="form-label">Start Date</label>
+                            <input type="date" id="startDate" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="endDate" class="form-label">End Date</label>
+                            <input type="date" id="endDate" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <label for="algorithm" class="form-label">AI Algorithm</label>
+                        <select id="algorithm" class="form-select" required onchange="timetableGenerator.updateAlgorithmParameters(this.value)">
+                            <option value="">Select Algorithm</option>
+                            <option value="genetic">Genetic Algorithm</option>
+                            <option value="constraint">Constraint Satisfaction</option>
+                            <option value="hybrid">Hybrid Approach</option>
+                            <option value="manual">Manual Scheduling</option>
+                        </select>
+                        <div class="form-text">
+                            <strong>Genetic Algorithm:</strong> Best for complex constraints<br>
+                            <strong>Constraint Satisfaction:</strong> Fast for simple requirements<br>
+                            <strong>Hybrid Approach:</strong> Combines both for optimal results
+                        </div>
+                    </div>
+
+                    <div class="mt-3 form-check">
+                        <input type="checkbox" id="considerExisting" class="form-check-input" checked>
+                        <label for="considerExisting" class="form-check-label">
+                            Consider existing timetables and avoid conflicts
+                        </label>
+                    </div>
+                    <div class="mt-2 form-check">
+                        <input type="checkbox" id="generateFromScratch" class="form-check-input" onchange="timetableGenerator.toggleExistingTimetable(this.checked)">
+                        <label for="generateFromScratch" class="form-check-label">
+                            Generate completely new timetable (ignore existing)
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer text-end">
+                <button class="btn btn-primary" onclick="nextStep(2)">
+                    Next: Constraints <i class="fas fa-arrow-right ms-2"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 2: Constraints -->
+    <div class="generation-step" id="step2">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Step 2: Constraints Configuration</h5>
+                <small class="text-muted">Define constraints for the AI scheduler</small>
+            </div>
+            <div class="card-body">
+                <div class="constraints-form">
+                    <div class="constraints-section mb-4">
+                        <h6 class="fw-semibold">Hard Constraints (Must be satisfied)</h6>
+                        <div class="mt-3">
+                            <div class="form-check mb-2">
+                                <input type="checkbox" id="noDoubleBooking" class="form-check-input" checked disabled>
+                                <label for="noDoubleBooking" class="form-check-label">
+                                    <strong>No double booking</strong> – Lecturers, venues, and students cannot be in two places at once
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input type="checkbox" id="venueCapacity" class="form-check-input" checked disabled>
+                                <label for="venueCapacity" class="form-check-label">
+                                    <strong>Venue capacity</strong> – Classes must fit in assigned venues
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input type="checkbox" id="lecturerAvailability" class="form-check-input" checked>
+                                <label for="lecturerAvailability" class="form-check-label">
+                                    <strong>Lecturer availability</strong> – Respect lecturer time preferences
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" id="unitRequirements" class="form-check-input" checked>
+                                <label for="unitRequirements" class="form-check-label">
+                                    <strong>Unit requirements</strong> – Labs need lab venues, lectures need classrooms
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="constraints-section mb-4">
+                        <h6 class="fw-semibold">Soft Constraints (Optimization goals)</h6>
+                        <div class="row g-3 mt-2">
+                            <div class="col-md-6">
+                                <label for="workloadBalance" class="form-label">Workload Balance</label>
+                                <select id="workloadBalance" class="form-select">
+                                    <option value="strict">Strict balance (equal distribution)</option>
+                                    <option value="moderate" selected>Moderate balance</option>
+                                    <option value="flexible">Flexible (allow variations)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="timePreferences" class="form-label">Time Preferences</label>
+                                <select id="timePreferences" class="form-select">
+                                    <option value="morning">Prefer morning classes</option>
+                                    <option value="afternoon" selected>Prefer afternoon classes</option>
+                                    <option value="balanced">Balanced throughout day</option>
+                                    <option value="any">No preference</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="venueProximity" class="form-label">Venue Proximity</label>
+                                <select id="venueProximity" class="form-select">
+                                    <option value="strict">Keep classes in same building</option>
+                                    <option value="moderate" selected>Allow nearby buildings</option>
+                                    <option value="flexible">Any venue allowed</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label d-block">Break Times</label>
+                                <div class="d-flex gap-3 flex-wrap">
+                                    <div class="form-check">
+                                        <input type="checkbox" name="breakTimes" value="10-11" class="form-check-input" checked>
+                                        <label class="form-check-label">10‑11 AM</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input type="checkbox" name="breakTimes" value="1-2" class="form-check-input" checked>
+                                        <label class="form-check-label">1‑2 PM</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input type="checkbox" name="breakTimes" value="4-5" class="form-check-input">
+                                        <label class="form-check-label">4‑5 PM</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="constraints-section">
+                        <h6 class="fw-semibold">Special Considerations</h6>
+                        <div class="row g-3 mt-2">
+                            <div class="col-12">
+                                <label class="form-label">CAT Weeks</label>
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <input type="date" id="cat1Start" class="form-control" placeholder="CAT 1 Start">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="date" id="cat1End" class="form-control" placeholder="CAT 1 End">
+                                    </div>
+                                </div>
+                                <div class="row g-2 mt-2">
+                                    <div class="col-md-6">
+                                        <input type="date" id="cat2Start" class="form-control" placeholder="CAT 2 Start">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="date" id="cat2End" class="form-control" placeholder="CAT 2 End">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Exam Weeks</label>
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <input type="date" id="examStart" class="form-control" placeholder="Exam Start">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="date" id="examEnd" class="form-control" placeholder="Exam End">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input type="checkbox" id="avoidExamConflicts" class="form-check-input" checked>
+                                    <label for="avoidExamConflicts" class="form-check-label">
+                                        Avoid scheduling classes during exam periods
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer d-flex justify-content-between">
+                <button class="btn btn-outline-secondary" onclick="previousStep(1)">
+                    <i class="fas fa-arrow-left me-2"></i>Back
+                </button>
+                <button class="btn btn-primary" onclick="nextStep(3)">
+                    Next: Generation <i class="fas fa-arrow-right ms-2"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 3: Generation -->
+    <div class="generation-step" id="step3">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Step 3: Generate Timetable</h5>
+                <small class="text-muted">Start the AI‑powered timetable generation process</small>
+            </div>
+            <div class="card-body">
+                <div class="generation-controls">
+                    <div class="algorithm-parameters mb-4">
+                        <h6 class="fw-semibold">AI Algorithm Parameters</h6>
+                        <div class="row g-3 mt-2">
+                            <div class="col-md-6">
+                                <label for="populationSize" class="form-label">Population Size</label>
+                                <input type="number" id="populationSize" class="form-control" value="100" min="50" max="500">
+                                <div class="form-text">Larger = better quality, slower</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="generations" class="form-label">Generations</label>
+                                <input type="number" id="generations" class="form-control" value="500" min="100" max="1000">
+                                <div class="form-text">More iterations = better optimization</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="mutationRate" class="form-label">Mutation Rate (%)</label>
+                                <input type="number" id="mutationRate" class="form-control" value="10" min="1" max="50">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="crossoverRate" class="form-label">Crossover Rate (%)</label>
+                                <input type="number" id="crossoverRate" class="form-control" value="80" min="50" max="100">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="generation-preview bg-light p-3 rounded-3">
+                        <h6 class="fw-semibold">Generation Preview</h6>
+                        <div class="row mt-3">
+                            <div class="col-6 col-md-3 mb-2"><span class="text-muted">Scope:</span> <strong id="previewScope">-</strong></div>
+                            <div class="col-6 col-md-3 mb-2"><span class="text-muted">Units:</span> <strong id="previewUnits">-</strong></div>
+                            <div class="col-6 col-md-3 mb-2"><span class="text-muted">Lecturers:</span> <strong id="previewLecturers">-</strong></div>
+                            <div class="col-6 col-md-3 mb-2"><span class="text-muted">Venues:</span> <strong id="previewVenues">-</strong></div>
+                            <div class="col-12"><span class="text-muted">Estimated Time:</span> <strong id="previewTime">-</strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="generation-progress mt-4" id="progressSection" style="display: none;">
+                    <h6 class="fw-semibold">Generation Progress</h6>
+                    <div class="progress mb-2" style="height: 10px;">
+                        <div class="progress-bar" id="generationProgress" style="width: 0%"></div>
+                    </div>
+                    <div class="d-flex justify-content-between small text-muted mb-2">
+                        <span id="progressText">Initializing...</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                    <div class="progress-details bg-light p-3 rounded-3" id="progressDetails" style="max-height: 150px; overflow-y: auto;"></div>
+                </div>
+            </div>
+            <div class="card-footer d-flex justify-content-between">
+                <button class="btn btn-outline-secondary" onclick="previousStep(2)">
+                    <i class="fas fa-arrow-left me-2"></i>Back
+                </button>
+                <button class="btn btn-success" id="startGenerationBtn" onclick="startGeneration()">
+                    <i class="fas fa-bolt me-2"></i>Start Generation
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 4: Review -->
+    <div class="generation-step" id="step4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Step 4: Review Generated Timetable</h5>
+                <small class="text-muted">Review and approve the generated timetable</small>
+            </div>
+            <div class="card-body">
+                <div class="review-content">
+                    <div class="row">
+                        <!-- Results Summary -->
+                        <div class="col-md-5 mb-3">
+                            <div class="generation-results">
+                                <div class="result-summary">
+                                    <h6 class="fw-semibold">Generation Results</h6>
+                                    <div class="row g-2 mt-2">
+                                        <div class="col-6">
+                                            <div class="p-3 bg-success bg-opacity-10 rounded-3">
+                                                <div class="fs-4">✅</div>
+                                                <h6 class="mb-0" id="satisfiedConstraints">-</h6>
+                                                <small class="text-muted">Constraints Satisfied</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="p-3 bg-warning bg-opacity-10 rounded-3">
+                                                <div class="fs-4">⚠️</div>
+                                                <h6 class="mb-0" id="softConstraints">-</h6>
+                                                <small class="text-muted">Soft Violations</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="p-3 bg-info bg-opacity-10 rounded-3">
+                                                <div class="fs-4">📊</div>
+                                                <h6 class="mb-0" id="fitnessScore">-</h6>
+                                                <small class="text-muted">Fitness Score</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="p-3 bg-primary bg-opacity-10 rounded-3">
+                                                <div class="fs-4">⏱️</div>
+                                                <h6 class="mb-0" id="generationTime">-</h6>
+                                                <small class="text-muted">Generation Time</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="conflict-analysis mt-4">
+                                    <h6 class="fw-semibold">Conflict Analysis</h6>
+                                    <div class="conflict-list mt-2" id="conflictList" style="max-height: 200px; overflow-y: auto;">
+                                        <div class="empty-state text-center py-4">
+                                            <div class="empty-icon fs-1">✅</div>
+                                            <p class="text-muted">No conflicts detected</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Timetable Preview -->
+                        <div class="col-md-7 mb-3">
+                            <h6 class="fw-semibold">Timetable Preview</h6>
+                            <div id="generatedTimetablePreview" class="bg-light p-3 rounded-3" style="min-height: 300px;">
+                                <div class="text-center py-5">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <div class="review-notes mb-3">
+                    <label for="approvalNotes" class="form-label">Approval Notes (Optional)</label>
+                    <textarea id="approvalNotes" class="form-control" rows="2" placeholder="Add notes about this timetable..."></textarea>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-secondary" onclick="regenerateTimetable()">
+                        <i class="fas fa-sync-alt me-2"></i>Regenerate
+                    </button>
+                    <button class="btn btn-primary" onclick="downloadTimetable()">
+                        <i class="fas fa-download me-2"></i>Download
+                    </button>
+                    <button class="btn btn-success" onclick="approveTimetable()">
+                        <i class="fas fa-check-circle me-2"></i>Approve & Publish
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Conflict Resolution Modal -->
+<div class="modal fade" id="conflictResolutionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Resolve Timetable Conflict</h5>
+                <button type="button" class="btn-close" onclick="closeModal('conflictResolutionModal')"></button>
+            </div>
+            <div class="modal-body">
+                <div class="conflict-details" id="conflictDetails"></div>
+                <div class="resolution-options mt-3">
+                    <h6>Resolution Options</h6>
+                    <div class="options-list" id="resolutionOptions"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('conflictResolutionModal')">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="applyResolution()">Apply Resolution</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Custom styles – keep as before */
+.generation-steps { position: relative; }
+.steps-indicator { display: flex; justify-content: space-between; position: relative; }
+.steps-indicator::before {
+    content: '';
+    position: absolute;
+    top: 25px;
+    left: 50px;
+    right: 50px;
+    height: 2px;
+    background-color: #dee2e6;
+    z-index: 1;
+}
+.step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    z-index: 2;
+    flex: 1;
+}
+.step-number {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background-color: white;
+    border: 2px solid #dee2e6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 1.25rem;
+    margin-bottom: 0.5rem;
+    transition: all 0.3s ease;
+}
+.step.active .step-number { background-color: var(--primary); color: white; border-color: var(--primary); }
+.step.completed .step-number { background-color: var(--success); color: white; border-color: var(--success); }
+.step-label { font-weight: 500; color: #6c757d; text-align: center; font-size: 0.875rem; }
+.step.active .step-label { color: var(--primary); font-weight: 600; }
+
+.generation-step { display: none; }
+.generation-step.active { display: block; }
+
+.empty-state .empty-icon { font-size: 3rem; opacity: 0.5; }
+</style>
+
+<script src="{% static 'js/timetable_generation.js' %}"></script>
+{% endblock %}

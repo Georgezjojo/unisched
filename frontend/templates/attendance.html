@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Attendance · UniSched AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .attendance-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 2rem;
+    }
+    .summary-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    .stat-card {
+        background: white;
+        border-radius: 1rem;
+        padding: 1.5rem;
+        box-shadow: var(--shadow);
+        text-align: center;
+    }
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--primary);
+    }
+    .stat-label {
+        color: #6c757d;
+        font-size: 0.9rem;
+    }
+    .attendance-table-container {
+        background: white;
+        border-radius: 1rem;
+        padding: 1.5rem;
+        box-shadow: var(--shadow);
+        overflow-x: auto;
+    }
+    .attendance-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .attendance-table th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+        padding: 1rem;
+        text-align: left;
+    }
+    .attendance-table td {
+        padding: 1rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+    .status-badge {
+        display: inline-block;
+        padding: 0.35rem 1rem;
+        border-radius: 20px;
+        font-weight: 600;
+    }
+    .status-present { background: #d4edda; color: #155724; }
+    .status-absent { background: #f8d7da; color: #721c24; }
+    .status-late { background: #fff3cd; color: #856404; }
+    .status-excused { background: #cce5ff; color: #004085; }
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+    }
+    .empty-icon {
+        font-size: 4rem;
+        color: #dee2e6;
+        margin-bottom: 1rem;
+    }
+    @media (max-width: 576px) {
+        .attendance-header {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="attendance-header">
+        <h2 class="page-title"><i class="fas fa-check-circle me-2"></i>Attendance Records</h2>
+        <button class="btn btn-primary" id="downloadBtn"><i class="fas fa-download"></i> Download Report</button>
+    </div>
+
+    <!-- Summary stats -->
+    <div class="summary-stats">
+        <div class="stat-card">
+            <div class="stat-value" id="totalClasses">0</div>
+            <div class="stat-label">Total Classes</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="present">0</div>
+            <div class="stat-label">Present</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="absent">0</div>
+            <div class="stat-label">Absent</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="attendancePercent">0%</div>
+            <div class="stat-label">Attendance Rate</div>
+        </div>
+    </div>
+
+    <!-- Filter by unit -->
+    <div class="mb-3">
+        <select id="unitFilter" class="form-select w-auto">
+            <option value="">All Units</option>
+        </select>
+    </div>
+
+    <!-- Attendance table -->
+    <div class="attendance-table-container">
+        <table class="attendance-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Unit</th>
+                    <th>Status</th>
+                    <th>Remarks</th>
+                </tr>
+            </thead>
+            <tbody id="attendanceBody">
+                <tr><td colspan="4" class="text-center py-5"><div class="spinner"></div></td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    .spinner {
+        display: inline-block;
+        width: 40px;
+        height: 40px;
+        border: 3px solid rgba(0,0,0,0.1);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const tbody = document.getElementById('attendanceBody');
+        const unitFilter = document.getElementById('unitFilter');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const totalClassesEl = document.getElementById('totalClasses');
+        const presentEl = document.getElementById('present');
+        const absentEl = document.getElementById('absent');
+        const attendancePercentEl = document.getElementById('attendancePercent');
+
+        let allRecords = [];
+        let units = [];
+
+        // Load units for filter
+        async function loadUnits() {
+            try {
+                const response = await authManager.authenticatedFetch('/api/student/units/');
+                if (response.ok) {
+                    units = await response.json();
+                    units.forEach(u => {
+                        unitFilter.innerHTML += `<option value="${u.id}">${u.code} – ${u.name}</option>`;
+                    });
+                }
+            } catch (e) { console.warn('Could not load units'); }
+        }
+
+        async function loadAttendance() {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center py-5"><div class="spinner"></div></td></tr>';
+            try {
+                const response = await authManager.authenticatedFetch('/api/student/attendance/');
+                if (!response.ok) throw new Error('Failed to load');
+                const data = await response.json();
+                allRecords = data.attendance || data;
+            } catch (error) {
+                // Mock data
+                allRecords = getMockAttendance();
+            }
+            renderAttendance();
+        }
+
+        function renderAttendance() {
+            const unitId = unitFilter.value;
+            let filtered = allRecords;
+            if (unitId) {
+                filtered = filtered.filter(r => r.unit_id == unitId);
+            }
+
+            let total = filtered.length;
+            let present = filtered.filter(r => r.status === 'Present' || r.status === 'present').length;
+            let absent = filtered.filter(r => r.status === 'Absent' || r.status === 'absent').length;
+            let late = filtered.filter(r => r.status === 'Late' || r.status === 'late').length;
+            let excused = filtered.filter(r => r.status === 'Excused' || r.status === 'excused').length;
+            let percent = total ? Math.round((present / total) * 100) : 0;
+
+            totalClassesEl.textContent = total;
+            presentEl.textContent = present;
+            absentEl.textContent = absent;
+            attendancePercentEl.textContent = percent + '%';
+
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center py-5"><div class="empty-state">No attendance records.</div></td></tr>';
+                return;
+            }
+
+            let html = '';
+            filtered.forEach(r => {
+                let statusClass = '';
+                if (r.status.toLowerCase() === 'present') statusClass = 'status-present';
+                else if (r.status.toLowerCase() === 'absent') statusClass = 'status-absent';
+                else if (r.status.toLowerCase() === 'late') statusClass = 'status-late';
+                else if (r.status.toLowerCase() === 'excused') statusClass = 'status-excused';
+
+                html += `<tr>
+                    <td>${escapeHtml(r.date)}</td>
+                    <td>${escapeHtml(r.unit_code)}</td>
+                    <td><span class="status-badge ${statusClass}">${escapeHtml(r.status)}</span></td>
+                    <td>${escapeHtml(r.remark || '')}</td>
+                </tr>`;
+            });
+            tbody.innerHTML = html;
+        }
+
+        unitFilter.addEventListener('change', renderAttendance);
+
+        downloadBtn.addEventListener('click', function() {
+            const rows = [['Date', 'Unit', 'Status', 'Remarks']];
+            allRecords.forEach(r => {
+                rows.push([r.date, r.unit_code, r.status, r.remark || '']);
+            });
+            const csv = rows.map(r => r.join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'attendance.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Attendance report downloaded', 'success');
+        });
+
+        function getMockAttendance() {
+            return [
+                { date: '2026-03-13', unit_code: 'CSC101', status: 'Present', remark: '', unit_id: 1 },
+                { date: '2026-03-11', unit_code: 'CSC101', status: 'Present', remark: '', unit_id: 1 },
+                { date: '2026-03-09', unit_code: 'CSC101', status: 'Late', remark: 'Traffic', unit_id: 1 },
+                { date: '2026-03-10', unit_code: 'CSC201', status: 'Absent', remark: 'Sick', unit_id: 2 },
+            ];
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        loadUnits();
+        loadAttendance();
+    });
+</script>
+{% endblock %}

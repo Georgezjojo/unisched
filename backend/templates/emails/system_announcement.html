@@ -1,0 +1,154 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}System Announcement: {{ announcement.title }}{% endblock %}
+
+{% block content %}
+<h2>📢 System Announcement</h2>
+
+<div class="{% if announcement.priority == 'high' %}important-box{% elif announcement.priority == 'medium' %}warning-box{% else %}info-box{% endif %}">
+    <h3>{{ announcement.title }}</h3>
+    <p><strong>Priority:</strong> 
+        {% if announcement.priority == 'high' %}
+        <span style="background-color: #dc3545; color: white; padding: 2px 8px; border-radius: 3px; font-size: 12px;">
+        {% elif announcement.priority == 'medium' %}
+        <span style="background-color: #ffc107; color: white; padding: 2px 8px; border-radius: 3px; font-size: 12px;">
+        {% else %}
+        <span style="background-color: #17a2b8; color: white; padding: 2px 8px; border-radius: 3px; font-size: 12px;">
+        {% endif %}
+            {{ announcement.priority|upper }}
+        </span>
+    </p>
+    <p><strong>From:</strong> {{ announcement.sender.get_full_name }}</p>
+    <p><strong>Date:</strong> {{ announcement.created_at|date:"F j, Y g:i A" }}</p>
+</div>
+
+<div style="margin: 30px 0; line-height: 1.8;">
+    {{ announcement.message|linebreaks }}
+</div>
+
+{% if announcement.affected_services %}
+<div class="warning-box">
+    <h4>🔧 Affected Services:</h4>
+    <ul>
+        {% for service in announcement.affected_services %}
+        <li>{{ service }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% if announcement.schedule %}
+<div class="info-box">
+    <h4>📅 Schedule:</h4>
+    <table style="width: 100%; border-collapse: collapse;">
+        <tr>
+            <td style="padding: 8px; border-bottom: 1px solid #dee2e6;"><strong>Start Time:</strong></td>
+            <td style="padding: 8px; border-bottom: 1px solid #dee2e6;">
+                {{ announcement.schedule.start|date:"F j, Y g:i A" }}
+            </td>
+        </tr>
+        <tr>
+            <td style="padding: 8px; border-bottom: 1px solid #dee2e6;"><strong>End Time:</strong></td>
+            <td style="padding: 8px; border-bottom: 1px solid #dee2e6;">
+                {{ announcement.schedule.end|date:"F j, Y g:i A" }}
+            </td>
+        </tr>
+        <tr>
+            <td style="padding: 8px;"><strong>Duration:</strong></td>
+            <td style="padding: 8px;">{{ announcement.schedule.duration }}</td>
+        </tr>
+    </table>
+</div>
+{% endif %}
+
+{% if announcement.instructions %}
+<div class="info-box">
+    <h4>📋 Instructions:</h4>
+    <ol>
+        {% for instruction in announcement.instructions %}
+        <li>{{ instruction }}</li>
+        {% endfor %}
+    </ol>
+</div>
+{% endif %}
+
+{% if announcement.contact_info %}
+<div class="info-box">
+    <h4>📞 Contact Information:</h4>
+    <ul>
+        {% for contact in announcement.contact_info %}
+        <li>{{ contact }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% if announcement.attachments %}
+<div class="info-box">
+    <h4>📎 Attachments:</h4>
+    <ul>
+        {% for attachment in announcement.attachments %}
+        <li>
+            <a href="{{ attachment.url }}">{{ attachment.name }}</a>
+            {% if attachment.size %}
+            ({{ attachment.size }})
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% if announcement.action_required %}
+<div class="important-box">
+    <h4>⚡ Action Required:</h4>
+    <p>{{ announcement.action_required }}</p>
+    
+    {% if announcement.action_deadline %}
+    <p><strong>Deadline:</strong> {{ announcement.action_deadline|date:"F j, Y g:i A" }}</p>
+    {% endif %}
+</div>
+{% endif %}
+
+<div style="margin: 30px 0; padding: 20px; background-color: #f8f9fa; border-radius: 4px;">
+    <h4>ℹ️ Additional Information:</h4>
+    <ul>
+        <li>This announcement affects: <strong>{{ announcement.affected_groups|join:", " }}</strong></li>
+        <li>Announcement ID: <code>{{ announcement.id }}</code></li>
+        <li>Category: {{ announcement.category|default:"General" }}</li>
+    </ul>
+</div>
+
+{% if announcement.acknowledgement_required %}
+<div style="text-align: center; margin: 40px 0;">
+    <a href="{{ acknowledgement_url }}" class="button" style="background-color: #28a745;">Acknowledge Receipt</a>
+    <p style="font-size: 12px; color: #666; margin-top: 10px;">
+        Please acknowledge receipt of this announcement to confirm you have read it.
+    </p>
+</div>
+{% endif %}
+
+<p style="text-align: center; margin-top: 30px;">
+    <a href="https://timetable.university.edu/announcements" class="button">View All Announcements</a>
+    {% if announcement.url %}
+    <a href="{{ announcement.url }}" class="button" style="background-color: #17a2b8;">More Details</a>
+    {% endif %}
+</p>
+
+<div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
+    <p><strong>This is an official system announcement.</strong></p>
+    <p>For questions or concerns regarding this announcement, please contact:</p>
+    <p>
+        <strong>{{ announcement.sender.get_full_name }}</strong><br>
+        {% if announcement.sender.email %}
+        Email: <a href="mailto:{{ announcement.sender.email }}">{{ announcement.sender.email }}</a><br>
+        {% endif %}
+        {% if announcement.sender.phone %}
+        Phone: {{ announcement.sender.phone }}
+        {% endif %}
+    </p>
+</div>
+
+<p>Best regards,<br>
+<strong>University Timetable System Administration</strong></p>
+{% endblock %}

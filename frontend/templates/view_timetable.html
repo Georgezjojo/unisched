@@ -1,0 +1,528 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Timetable · UniSched AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .timetable-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 1.5rem;
+    }
+    .view-controls {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+    .timetable-container {
+        background: white;
+        border-radius: 1rem;
+        box-shadow: var(--shadow);
+        overflow-x: auto;
+    }
+    .timetable-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 800px;
+    }
+    .timetable-table th,
+    .timetable-table td {
+        border: 1px solid #dee2e6;
+        padding: 0.75rem;
+        text-align: center;
+        vertical-align: middle;
+    }
+    .timetable-table th {
+        background-color: var(--primary);
+        color: white;
+        font-weight: 600;
+    }
+    .timetable-table .time-col {
+        background-color: #f8f9fa;
+        font-weight: 500;
+    }
+    .class-cell {
+        background-color: rgba(13, 110, 253, 0.1);
+        border-left: 4px solid var(--primary);
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    .class-cell:hover {
+        background-color: rgba(13, 110, 253, 0.2);
+    }
+    .class-cell .unit-code {
+        font-weight: 600;
+        color: var(--primary);
+    }
+    .class-cell .venue {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+    }
+    .empty-icon {
+        font-size: 4rem;
+        color: #dee2e6;
+        margin-bottom: 1rem;
+    }
+    @media (max-width: 576px) {
+        .timetable-header {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 1rem;
+        }
+        .view-controls {
+            justify-content: center;
+        }
+    }
+    .week-selector, .day-selector, .month-selector {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        margin-left: 1rem;
+    }
+    .week-selector select, .day-selector select, .month-selector select {
+        width: auto;
+    }
+    .spinner {
+        display: inline-block;
+        width: 40px;
+        height: 40px;
+        border: 3px solid rgba(0,0,0,0.1);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1000;
+        display: none;
+        justify-content: center;
+        align-items: center;
+    }
+    .modal[style*="display: block"] {
+        display: flex !important;
+    }
+    .modal-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+    }
+    .modal-content {
+        position: relative;
+        z-index: 1001;
+        background: white;
+        border-radius: 1rem;
+        max-width: 500px;
+        width: 90%;
+        margin: auto;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="timetable-header">
+        <h2 class="page-title mb-0"><i class="fas fa-calendar-alt me-2"></i>{{ timetable.name }}</h2>
+        <div class="view-controls">
+            <select id="viewSelect" class="form-select w-auto">
+                <option value="week">Week View</option>
+                <option value="day">Day View</option>
+                <option value="month">Month View</option>
+            </select>
+            <div id="viewSpecificControls" class="d-flex gap-2"></div>
+            <button class="btn btn-primary" id="exportPDFBtn"><i class="fas fa-file-pdf"></i> PDF</button>
+            <button class="btn btn-success" id="exportExcelBtn"><i class="fas fa-file-excel"></i> Excel</button>
+            <button class="btn btn-secondary" id="printBtn"><i class="fas fa-print"></i> Print</button>
+        </div>
+    </div>
+
+    <div class="timetable-container p-3">
+        <div id="timetableContent" class="text-center py-5">
+            <div class="spinner"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Class Details Modal -->
+<div id="classDetailsModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #dee2e6; padding: 1rem 1.5rem;">
+            <h3 class="modal-title">Class Details</h3>
+            <button type="button" class="close-modal" onclick="closeModal()" style="background: none; border: none; font-size: 1.5rem;">&times;</button>
+        </div>
+        <div class="modal-body" id="classDetailsContent" style="padding: 1rem 1.5rem;"></div>
+        <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 0.5rem; padding: 1rem 1.5rem; border-top: 1px solid #dee2e6;">
+            <button type="button" class="btn btn-secondary" onclick="closeModal()">Close</button>
+            <button type="button" class="btn btn-primary" id="addToCalendarBtn">Add to Calendar</button>
+        </div>
+    </div>
+    <div class="modal-overlay" onclick="closeModal()"></div>
+</div>
+
+<script>
+    // Helper functions
+    function showToast(message, type = 'info') {
+        if (typeof window.showToast === 'function') {
+            window.showToast(message, type);
+        } else {
+            alert(message);
+        }
+    }
+
+    function closeModal() {
+        document.getElementById('classDetailsModal').style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+
+    // Helper to make authenticated requests
+    async function fetchWithAuth(url, options = {}) {
+        if (typeof authManager !== 'undefined' && authManager.authenticatedFetch) {
+            return authManager.authenticatedFetch(url, options);
+        }
+        const token = localStorage.getItem('access_token');
+        const headers = {
+            'Content-Type': 'application/json',
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+            ...options.headers
+        };
+        const response = await fetch(url, { ...options, headers });
+        if (!response.ok && response.status === 401) {
+            if (typeof authManager !== 'undefined' && authManager.logout) authManager.logout(true);
+            else window.location.href = '/login/';
+        }
+        return response;
+    }
+
+    // Main timetable manager
+    const timetableId = '{{ timetable.timetable_id }}';
+    if (!timetableId || timetableId === 'None') {
+        document.getElementById('timetableContent').innerHTML = '<div class="empty-state"><div class="empty-icon"><i class="fas fa-exclamation-triangle"></i></div><h4>Invalid Timetable</h4><p>Timetable not found.</p></div>';
+        throw new Error('No timetable ID');
+    }
+
+    let currentView = 'week';
+    let currentWeek = 1;
+    let currentDay = 'monday';
+    let currentMonth = 1;
+
+    const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const dayNames = { monday: 'Monday', tuesday: 'Tuesday', wednesday: 'Wednesday', thursday: 'Thursday', friday: 'Friday', saturday: 'Saturday' };
+    const timeSlots = ['08:00-10:00', '10:00-12:00', '12:00-14:00', '14:00-16:00', '16:00-18:00'];
+
+    async function fetchTimetableData() {
+        let url = '';
+        if (currentView === 'week') {
+            url = `/api/timetables/${timetableId}/week/?week=${currentWeek}`;
+        } else if (currentView === 'day') {
+            url = `/api/timetables/${timetableId}/day/?day=${currentDay}`;
+        } else if (currentView === 'month') {
+            url = `/api/timetables/${timetableId}/month/?month=${currentMonth}`;
+        }
+        try {
+            const response = await fetchWithAuth(url);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+            if (data.success) {
+                return data.slots;
+            } else {
+                showToast(data.message || 'Failed to load timetable', 'danger');
+                return [];
+            }
+        } catch (error) {
+            console.error(error);
+            showToast('Error loading timetable', 'danger');
+            return [];
+        }
+    }
+
+    function renderWeekView(slots) {
+        const matrix = {};
+        for (let i = 0; i < timeSlots.length; i++) {
+            matrix[timeSlots[i]] = {};
+            for (let day of days) {
+                matrix[timeSlots[i]][day] = null;
+            }
+        }
+        slots.forEach(slot => {
+            if (matrix[slot.time_slot] && matrix[slot.time_slot][slot.day]) {
+                // conflict – show first only
+                return;
+            }
+            if (matrix[slot.time_slot]) {
+                matrix[slot.time_slot][slot.day] = slot;
+            }
+        });
+
+        let html = '<table class="timetable-table"><thead> ';
+        html += '<th>Time</th>';
+        for (let day of days) {
+            html += `<th>${dayNames[day]}</th>`;
+        }
+        html += ' </thead><tbody>';
+        for (let time of timeSlots) {
+            html += ` <tr><td class="time-col">${time}</td>`;
+            for (let day of days) {
+                const slot = matrix[time][day];
+                if (slot) {
+                    html += `<td class="class-cell" onclick="showClassDetails('${slot.slot_id}')">
+                                <div class="unit-code">${escapeHtml(slot.unit_code || slot.unit?.code || 'N/A')}</div>
+                                <div class="venue">${escapeHtml(slot.venue_name || slot.venue?.name || 'TBA')}</div>
+                                <small>${escapeHtml(slot.lecturer_name || slot.lecturer?.user?.full_name || 'Staff')}</small>
+                              </td>`;
+                } else {
+                    html += '<td class="empty-cell">—</td>';
+                }
+            }
+            html += '</tr>';
+        }
+        html += '</tbody></table>';
+        return html;
+    }
+
+    function renderDayView(slots) {
+        let html = `<h4 class="mb-3">${dayNames[currentDay]}</h4><table class="timetable-table"><thead><th>Time</th><th>Class</th></thead><tbody>`;
+        const slotMap = {};
+        slots.forEach(slot => { slotMap[slot.time_slot] = slot; });
+        for (let time of timeSlots) {
+            const slot = slotMap[time];
+            if (slot) {
+                html += `<tr><td class="time-col">${time}</td>
+                         <td class="class-cell" onclick="showClassDetails('${slot.slot_id}')">
+                            <div class="unit-code">${escapeHtml(slot.unit_code || slot.unit?.code || 'N/A')}</div>
+                            <div>Venue: ${escapeHtml(slot.venue_name || slot.venue?.name || 'TBA')}</div>
+                            <div>Lecturer: ${escapeHtml(slot.lecturer_name || slot.lecturer?.user?.full_name || 'Staff')}</div>
+                          </td></tr>`;
+            } else {
+                html += `<tr><td class="time-col">${time}</td><td class="empty-cell">—</td></tr>`;
+            }
+        }
+        html += '</tbody></table>';
+        return html;
+    }
+
+    function renderMonthView(slots) {
+        const weeks = {};
+        slots.forEach(slot => {
+            if (!weeks[slot.week_number]) weeks[slot.week_number] = [];
+            weeks[slot.week_number].push(slot);
+        });
+        let html = '<div class="month-view">';
+        for (let weekNum in weeks) {
+            html += `<h5 class="mt-3">Week ${weekNum}</h5><table class="timetable-table"><thead><th>Time</th><th>Monday</th><th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th><th>Saturday</th></thead><tbody>`;
+            const weekSlots = weeks[weekNum];
+            const matrix = {};
+            for (let time of timeSlots) {
+                matrix[time] = {};
+                for (let day of days) matrix[time][day] = null;
+            }
+            weekSlots.forEach(slot => {
+                if (matrix[slot.time_slot] && matrix[slot.time_slot][slot.day]) return;
+                if (matrix[slot.time_slot]) matrix[slot.time_slot][slot.day] = slot;
+            });
+            for (let time of timeSlots) {
+                html += `<tr><td class="time-col">${time}</td>`;
+                for (let day of days) {
+                    const slot = matrix[time][day];
+                    if (slot) {
+                        html += `<td class="class-cell" onclick="showClassDetails('${slot.slot_id}')">
+                                    <div class="unit-code">${escapeHtml(slot.unit_code || slot.unit?.code || 'N/A')}</div>
+                                    <div class="venue">${escapeHtml(slot.venue_name || slot.venue?.name || 'TBA')}</div>
+                                  </td>`;
+                    } else {
+                        html += '<td class="empty-cell">—</td>';
+                    }
+                }
+                html += '</tr>';
+            }
+            html += '</tbody></table>';
+        }
+        html += '</div>';
+        return html;
+    }
+
+    async function loadTimetable() {
+        const container = document.getElementById('timetableContent');
+        container.innerHTML = '<div class="spinner"></div>';
+        const slots = await fetchTimetableData();
+        if (!slots || slots.length === 0) {
+            container.innerHTML = '<div class="empty-state"><div class="empty-icon"><i class="fas fa-calendar-times"></i></div><h4>No classes found</h4><p>There are no scheduled classes for this view.</p></div>';
+            return;
+        }
+        let html = '';
+        if (currentView === 'week') html = renderWeekView(slots);
+        else if (currentView === 'day') html = renderDayView(slots);
+        else if (currentView === 'month') html = renderMonthView(slots);
+        container.innerHTML = html;
+    }
+
+    function showClassDetails(slotId) {
+        fetchWithAuth(`/api/timetable-slots/${slotId}/`)
+            .then(res => res.json())
+            .then(slot => {
+                const content = `
+                    <p><strong>Unit:</strong> ${escapeHtml(slot.unit?.code || slot.unit_code)} - ${escapeHtml(slot.unit?.name || '')}</p>
+                    <p><strong>Lecturer:</strong> ${escapeHtml(slot.lecturer?.user?.full_name || slot.lecturer_name || 'N/A')}</p>
+                    <p><strong>Venue:</strong> ${escapeHtml(slot.venue?.name || slot.venue_name || 'TBA')}</p>
+                    <p><strong>Day:</strong> ${dayNames[slot.day] || slot.day}</p>
+                    <p><strong>Time:</strong> ${slot.time_slot}</p>
+                    <p><strong>Week:</strong> ${slot.week_number}</p>
+                `;
+                document.getElementById('classDetailsContent').innerHTML = content;
+                document.getElementById('classDetailsModal').style.display = 'block';
+                document.body.style.overflow = 'hidden';
+            })
+            .catch(err => {
+                console.error(err);
+                showToast('Could not load class details', 'danger');
+            });
+    }
+
+    function updateViewControls() {
+        const container = document.getElementById('viewSpecificControls');
+        container.innerHTML = '';
+        if (currentView === 'week') {
+            container.innerHTML = `
+                <div class="week-selector">
+                    <label>Week:</label>
+                    <select id="weekSelect" class="form-select">
+                        <option value="1">Week 1</option>
+                        <option value="2">Week 2</option>
+                        <option value="3">Week 3</option>
+                        <option value="4">Week 4</option>
+                        <option value="5">Week 5</option>
+                        <option value="6">Week 6</option>
+                        <option value="7">Week 7</option>
+                        <option value="8">Week 8</option>
+                        <option value="9">Week 9</option>
+                        <option value="10">Week 10</option>
+                        <option value="11">Week 11</option>
+                        <option value="12">Week 12</option>
+                        <option value="13">Week 13</option>
+                        <option value="14">Week 14</option>
+                    </select>
+                </div>
+            `;
+            document.getElementById('weekSelect').value = currentWeek;
+            document.getElementById('weekSelect').addEventListener('change', (e) => {
+                currentWeek = parseInt(e.target.value);
+                loadTimetable();
+            });
+        } else if (currentView === 'day') {
+            container.innerHTML = `
+                <div class="day-selector">
+                    <label>Day:</label>
+                    <select id="daySelect" class="form-select">
+                        <option value="monday">Monday</option>
+                        <option value="tuesday">Tuesday</option>
+                        <option value="wednesday">Wednesday</option>
+                        <option value="thursday">Thursday</option>
+                        <option value="friday">Friday</option>
+                        <option value="saturday">Saturday</option>
+                    </select>
+                </div>
+            `;
+            document.getElementById('daySelect').value = currentDay;
+            document.getElementById('daySelect').addEventListener('change', (e) => {
+                currentDay = e.target.value;
+                loadTimetable();
+            });
+        } else if (currentView === 'month') {
+            container.innerHTML = `
+                <div class="month-selector">
+                    <label>Month:</label>
+                    <select id="monthSelect" class="form-select">
+                        <option value="1">Month 1</option>
+                        <option value="2">Month 2</option>
+                        <option value="3">Month 3</option>
+                        <option value="4">Month 4</option>
+                    </select>
+                </div>
+            `;
+            document.getElementById('monthSelect').value = currentMonth;
+            document.getElementById('monthSelect').addEventListener('change', (e) => {
+                currentMonth = parseInt(e.target.value);
+                loadTimetable();
+            });
+        }
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const viewSelect = document.getElementById('viewSelect');
+        currentView = viewSelect.value;
+        updateViewControls();
+        loadTimetable();
+
+        viewSelect.addEventListener('change', (e) => {
+            currentView = e.target.value;
+            updateViewControls();
+            loadTimetable();
+        });
+
+        document.getElementById('exportPDFBtn').addEventListener('click', () => {
+            window.open(`/api/timetables/${timetableId}/download/pdf/`, '_blank');
+        });
+        document.getElementById('exportExcelBtn').addEventListener('click', () => {
+            window.open(`/api/timetables/${timetableId}/download/excel/`, '_blank');
+        });
+        document.getElementById('printBtn').addEventListener('click', () => {
+            window.print();
+        });
+
+        // Add to calendar (simple ICS)
+        document.getElementById('addToCalendarBtn').addEventListener('click', () => {
+            const content = document.getElementById('classDetailsContent').innerText;
+            const events = [{
+                title: 'Class Session',
+                start: '20260315T090000',
+                end: '20260315T110000',
+                location: 'Room 301',
+                description: content
+            }];
+            let ics = 'BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//UniSched AI//EN\n';
+            events.forEach(e => {
+                ics += 'BEGIN:VEVENT\n';
+                ics += `SUMMARY:${e.title}\n`;
+                ics += `DTSTART:${e.start}\n`;
+                ics += `DTEND:${e.end}\n`;
+                ics += `LOCATION:${e.location}\n`;
+                ics += `DESCRIPTION:${e.description}\n`;
+                ics += 'END:VEVENT\n';
+            });
+            ics += 'END:VCALENDAR';
+            const blob = new Blob([ics], { type: 'text/calendar' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'class.ics';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Calendar file downloaded', 'success');
+            closeModal();
+        });
+    });
+</script>
+{% endblock %}

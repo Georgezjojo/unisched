@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Contact Us · UniSched AI{% endblock %}
+
+{% block page_title %}Contact Us{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active" aria-current="page">Contact</li>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="text-center mb-5">
+        <h2 class="display-6 fw-bold">Get in Touch</h2>
+        <p class="text-muted">We'd love to hear from you. Send us a message and we'll respond as soon as possible.</p>
+    </div>
+
+    <div class="row g-4">
+        <!-- Contact Form Column -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h5 class="mb-4"><i class="fas fa-paper-plane me-2 text-primary"></i>Send a Message</h5>
+                    <form id="contactForm">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="name" class="form-label">Your Name</label>
+                                <input type="text" class="form-control" id="name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="email" class="form-label">Email Address</label>
+                                <input type="email" class="form-control" id="email" required>
+                            </div>
+                            <div class="col-12">
+                                <label for="subject" class="form-label">Subject</label>
+                                <input type="text" class="form-control" id="subject" required>
+                            </div>
+                            <div class="col-12">
+                                <label for="message" class="form-label">Message</label>
+                                <textarea class="form-control" id="message" rows="5" required></textarea>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary px-4">Send Message</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contact Info Column -->
+        <div class="col-lg-5">
+            <!-- Contact Details Card -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body p-4">
+                    <h5 class="mb-4"><i class="fas fa-info-circle me-2 text-primary"></i>Contact Information</h5>
+                    <ul class="list-unstyled">
+                        <li class="mb-3 d-flex">
+                            <div class="rounded-circle bg-primary bg-opacity-10 p-2 me-3">
+                                <i class="fas fa-map-marker-alt text-primary"></i>
+                            </div>
+                            <div>
+                                <strong>Main Campus</strong><br>
+                                <span class="text-muted">University of Embu, P.O. Box 6-60100, Embu, Kenya</span>
+                            </div>
+                        </li>
+                        <li class="mb-3 d-flex">
+                            <div class="rounded-circle bg-primary bg-opacity-10 p-2 me-3">
+                                <i class="fas fa-phone-alt text-primary"></i>
+                            </div>
+                            <div>
+                                <strong>Phone</strong><br>
+                                <span class="text-muted">+254 712 345 678</span>
+                            </div>
+                        </li>
+                        <li class="mb-3 d-flex">
+                            <div class="rounded-circle bg-primary bg-opacity-10 p-2 me-3">
+                                <i class="fas fa-envelope text-primary"></i>
+                            </div>
+                            <div>
+                                <strong>Email</strong><br>
+                                <span class="text-muted"><a href="mailto:info@embu.ac.ke" class="text-decoration-none">info@embu.ac.ke</a></span>
+                            </div>
+                        </li>
+                        <li class="mb-3 d-flex">
+                            <div class="rounded-circle bg-primary bg-opacity-10 p-2 me-3">
+                                <i class="fas fa-clock text-primary"></i>
+                            </div>
+                            <div>
+                                <strong>Office Hours</strong><br>
+                                <span class="text-muted">Monday – Friday: 8:00 AM – 5:00 PM<br>Saturday: 9:00 AM – 1:00 PM</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Map Placeholder / Location Card -->
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h5 class="mb-3"><i class="fas fa-map-marked-alt me-2 text-primary"></i>Our Location</h5>
+                    <div class="bg-light rounded-3 p-3 text-center" style="height: 200px; display: flex; align-items: center; justify-content: center;">
+                        <div>
+                            <i class="fas fa-map fa-3x text-muted mb-2"></i>
+                            <p class="text-muted mb-0">Interactive map will be embedded here</p>
+                            <small class="text-muted">(Google Maps iframe)</small>
+                        </div>
+                    </div>
+                    <a href="https://maps.google.com/?q=University+of+Embu" target="_blank" class="btn btn-outline-primary w-100 mt-3">
+                        <i class="fas fa-directions me-2"></i>Get Directions
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Form handling script -->
+<script>
+document.getElementById('contactForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const name = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const subject = document.getElementById('subject').value.trim();
+    const message = document.getElementById('message').value.trim();
+
+    if (!name || !email || !subject || !message) {
+        showToast('Please fill in all fields', 'danger');
+        return;
+    }
+
+    // Show loading state on button
+    const btn = e.target.querySelector('button[type="submit"]');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+
+    // Prepare CSRF token
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+
+    // Simulate sending (replace with actual fetch when backend is ready)
+    try {
+        // Uncomment when you have a contact endpoint
+        /*
+        const response = await fetch('/api/contact/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({ name, email, subject, message })
+        });
+
+        if (response.ok) {
+            showToast('Thank you for contacting us. We will get back to you soon.', 'success');
+            e.target.reset();
+        } else {
+            const error = await response.json();
+            showToast(error.message || 'Failed to send message', 'danger');
+        }
+        */
+
+        // Simulate success for now
+        setTimeout(() => {
+            showToast('Thank you for contacting us. We will get back to you soon.', 'success');
+            e.target.reset();
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }, 1000);
+
+    } catch (error) {
+        showToast('Network error. Please try again.', 'danger');
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+    }
+});
+</script>
+{% endblock %}

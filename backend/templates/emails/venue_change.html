@@ -1,0 +1,96 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Important: Venue Change for {{ unit.unit_name }}{% endblock %}
+
+{% block content %}
+<h2>📍 Venue Change Notification</h2>
+
+<p>Dear {{ user.first_name }},</p>
+
+<div class="important-box">
+    <h3>⚠️ IMPORTANT: Class Venue Has Changed</h3>
+    <p>Please note the venue change for your upcoming class.</p>
+</div>
+
+<div class="info-box">
+    <h3>Updated Class Details</h3>
+    <div class="timetable-entry">
+        <div class="timetable-time">
+            {{ slot.day_of_week }} • {{ slot.start_time|time:"g:i A" }} - {{ slot.end_time|time:"g:i A" }}
+        </div>
+        <div><strong>{{ unit.unit_code }}: {{ unit.unit_name }}</strong></div>
+        <div class="timetable-details">
+            <strong>Lecturer:</strong> {{ slot.lecturer.full_name }}<br>
+            <strong>📌 NEW VENUE:</strong> {{ slot.venue.name }} ({{ slot.venue.code }})<br>
+            <strong>Previous Venue:</strong> {{ old_venue.name }} ({{ old_venue.code }})<br>
+            <strong>Type:</strong> {{ slot.get_slot_type_display }}<br>
+            <strong>Date:</strong> {{ slot.date|date:"F j, Y" }}<br>
+        </div>
+    </div>
+</div>
+
+<h3>Venue Change Details</h3>
+<table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+    <thead>
+        <tr style="background-color: #f8f9fa;">
+            <th style="padding: 10px; text-align: left; border: 1px solid #dee2e6;">Details</th>
+            <th style="padding: 10px; text-align: left; border: 1px solid #dee2e6;">Previous Venue</th>
+            <th style="padding: 10px; text-align: left; border: 1px solid #dee2e6;">New Venue</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td style="padding: 10px; border: 1px solid #dee2e6;"><strong>Venue Name</strong></td>
+            <td style="padding: 10px; border: 1px solid #dee2e6;">{{ old_venue.name }}</td>
+            <td style="padding: 10px; border: 1px solid #dee2e6;">{{ slot.venue.name }}</td>
+        </tr>
+        <tr>
+            <td style="padding: 10px; border: 1px solid #dee2e6;"><strong>Venue Code</strong></td>
+            <td style="padding: 10px; border: 1px solid #dee2e6;">{{ old_venue.code }}</td>
+            <td style="padding: 10px; border: 1px solid #dee2e6;">{{ slot.venue.code }}</td>
+        </tr>
+        <tr>
+            <td style="padding: 10px; border: 1px solid #dee2e6;"><strong>Capacity</strong></td>
+            <td style="padding: 10px; border: 1px solid #dee2e6;">{{ old_venue.capacity }} students</td>
+            <td style="padding: 10px; border: 1px solid #dee2e6;">{{ slot.venue.capacity }} students</td>
+        </tr>
+        <tr>
+            <td style="padding: 10px; border: 1px solid #dee2e6;"><strong>Building</strong></td>
+            <td style="padding: 10px; border: 1px solid #dee2e6;">{{ old_venue.building|default:"Main Campus" }}</td>
+            <td style="padding: 10px; border: 1px solid #dee2e6;">{{ slot.venue.building|default:"Main Campus" }}</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>📍 Location Map</h3>
+<p>The new venue is located in the <strong>{{ slot.venue.building|default:"Main Campus" }}</strong> building.</p>
+
+{% if slot.venue.location_notes %}
+<div class="info-box">
+    <p><strong>Location Notes:</strong> {{ slot.venue.location_notes }}</p>
+</div>
+{% endif %}
+
+<div class="warning-box">
+    <h4>⚠️ Important Notes:</h4>
+    <ul>
+        <li>Please update your personal calendar/notes with the new venue</li>
+        <li>Allow extra time to find the new location if you're unfamiliar with it</li>
+        <li>Notify your classmates about the venue change</li>
+    </ul>
+</div>
+
+<p style="text-align: center; margin-top: 30px;">
+    <a href="https://timetable.university.edu/timetable" class="button">View Updated Timetable</a>
+</p>
+
+<p><strong>Reason for Change:</strong> {{ change_reason|default:"Scheduled maintenance/renovation" }}</p>
+
+<p><em>This venue change has been approved by the Head of Department.</em></p>
+
+<p>If you have any questions about this change, please contact your course coordinator.</p>
+
+<p>Best regards,<br>
+<strong>University Timetable System</strong><br>
+<small>Department of {{ unit.course.department.name }}</small></p>
+{% endblock %}

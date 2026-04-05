@@ -1,0 +1,902 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Notifications · UniSched AI{% endblock %}
+
+{% block extra_css %}
+
+{% endblock %}
+
+{% block content %}
+<div class="notifications-page">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="page-title">Notifications</h2>
+            <p class="text-muted">Stay updated with important announcements and alerts</p>
+        </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="row">
+        <!-- Left Sidebar (Filters, Stats, Settings) -->
+        <div class="col-lg-3 mb-4">
+            <!-- Filters Card -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filters</h5>
+                </div>
+                <div class="card-body">
+                    <div class="form-check mb-2">
+                        <input type="checkbox" id="filterUnread" class="form-check-input" checked>
+                        <label for="filterUnread" class="form-check-label">Unread only</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input type="checkbox" id="filterImportant" class="form-check-input">
+                        <label for="filterImportant" class="form-check-label">Important only</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" id="filterToday" class="form-check-input">
+                        <label for="filterToday" class="form-check-label">Today only</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notification Types Card -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-tags me-2"></i>Notification Types</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        <button class="list-group-item list-group-item-action type-filter active" data-type="all">
+                            All Types
+                        </button>
+                        <button class="list-group-item list-group-item-action type-filter" data-type="class_reminder">
+                            ⏰ Class Reminders
+                        </button>
+                        <button class="list-group-item list-group-item-action type-filter" data-type="venue_change">
+                            📍 Venue Changes
+                        </button>
+                        <button class="list-group-item list-group-item-action type-filter" data-type="timetable_update">
+                            📅 Timetable Updates
+                        </button>
+                        <button class="list-group-item list-group-item-action type-filter" data-type="system_alert">
+                            ⚠️ System Alerts
+                        </button>
+                        <button class="list-group-item list-group-item-action type-filter" data-type="announcement">
+                            📢 Announcements
+                        </button>
+                        <button class="list-group-item list-group-item-action type-filter" data-type="grade_update">
+                            📝 Grade Updates
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Stats Card -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Quick Stats</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Total:</span>
+                        <span class="fw-semibold" id="totalCount">0</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Unread:</span>
+                        <span class="fw-semibold text-primary" id="unreadCount">0</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Important:</span>
+                        <span class="fw-semibold text-warning" id="importantCount">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notification Settings Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-cog me-2"></i>Notification Settings</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>Email Notifications</span>
+                        <div class="form-check form-switch">
+                            <input type="checkbox" id="emailNotifications" class="form-check-input" checked>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>SMS Notifications</span>
+                        <div class="form-check form-switch">
+                            <input type="checkbox" id="smsNotifications" class="form-check-input">
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>Push Notifications</span>
+                        <div class="form-check form-switch">
+                            <input type="checkbox" id="pushNotifications" class="form-check-input" checked>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>Morning Reminders</span>
+                        <div class="form-check form-switch">
+                            <input type="checkbox" id="morningReminders" class="form-check-input" checked>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>Pre-class Alerts</span>
+                        <div class="form-check form-switch">
+                            <input type="checkbox" id="preClassAlerts" class="form-check-input" checked>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-outline-primary w-100 mt-3" onclick="notificationsManager.saveNotificationSettings()">
+                        <i class="fas fa-save me-2"></i>Save Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="col-lg-9">
+            <div class="card">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+                    <h5 class="mb-0">Your Notifications</h5>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-primary" onclick="notificationsManager.markAllAsRead()">
+                            <i class="fas fa-check-double me-2"></i>Mark All as Read
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="notificationsManager.clearAllNotifications()">
+                            <i class="fas fa-trash-alt me-2"></i>Clear All
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <!-- Notifications List -->
+                    <div class="notifications-list" id="notificationsList">
+                        <div class="text-center p-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div class="text-center p-5" id="emptyState" style="display: none;">
+                        <i class="fas fa-bell-slash fa-4x text-muted mb-3"></i>
+                        <h5>No notifications</h5>
+                        <p class="text-muted">You're all caught up! When you receive notifications, they'll appear here.</p>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="d-flex justify-content-between align-items-center p-3 border-top" id="pagination" style="display: none;">
+                        <button class="btn btn-sm btn-outline-secondary" id="prevPage" disabled>
+                            <i class="fas fa-chevron-left me-2"></i>Previous
+                        </button>
+                        <span class="text-muted" id="pageInfo">Page 1 of 1</span>
+                        <button class="btn btn-sm btn-outline-secondary" id="nextPage" disabled>
+                            Next<i class="fas fa-chevron-right ms-2"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Notification Details Modal -->
+<div class="modal fade" id="notificationDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="notificationModalTitle"></h5>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-warning" onclick="notificationsManager.toggleNotificationImportance()" title="Toggle importance">
+                        <i class="fas fa-star" id="importanceStar" style="color: #ffc107;"></i>
+                    </button>
+                    <button type="button" class="btn-close" onclick="notificationsManager.closeModal('notificationDetailsModal')"></button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex gap-3 text-muted small mb-3">
+                    <span><i class="fas fa-tag me-1"></i><span id="notificationModalType"></span></span>
+                    <span><i class="fas fa-clock me-1"></i><span id="notificationModalTime"></span></span>
+                </div>
+                <div id="notificationModalContent" class="mb-4"></div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-primary" onclick="notificationsManager.replyToNotification()" id="replyBtn" style="display: none;">
+                        <i class="fas fa-reply me-2"></i>Reply
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="notificationsManager.archiveNotification()">
+                        <i class="fas fa-archive me-2"></i>Archive
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="notificationsManager.deleteNotification()">
+                        <i class="fas fa-trash-alt me-2"></i>Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Send Notification Modal (for admins/HODs) -->
+<div class="modal fade" id="sendNotificationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Send Notification</h5>
+                <button type="button" class="btn-close" onclick="notificationsManager.closeModal('sendNotificationModal')"></button>
+            </div>
+            <div class="modal-body">
+                <form id="sendNotificationForm">
+                    <div class="mb-3">
+                        <label for="notificationRecipients" class="form-label">Recipients</label>
+                        <select id="notificationRecipients" class="form-select" multiple required>
+                            <option value="all">All Users</option>
+                            <option value="students">Students Only</option>
+                            <option value="lecturers">Lecturers Only</option>
+                            <option value="hods">HODs Only</option>
+                            <option value="admins">Administrators Only</option>
+                        </select>
+                        <div class="form-text">Hold Ctrl/Cmd to select multiple groups</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="notificationTitle" class="form-label">Title</label>
+                        <input type="text" id="notificationTitle" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="notificationMessage" class="form-label">Message</label>
+                        <textarea id="notificationMessage" class="form-control" rows="4" required></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="notificationType" class="form-label">Type</label>
+                            <select id="notificationType" class="form-select">
+                                <option value="announcement">Announcement</option>
+                                <option value="class_reminder">Class Reminder</option>
+                                <option value="venue_change">Venue Change</option>
+                                <option value="timetable_update">Timetable Update</option>
+                                <option value="system_alert">System Alert</option>
+                                <option value="grade_update">Grade Update</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="notificationPriority" class="form-label">Priority</label>
+                            <select id="notificationPriority" class="form-select">
+                                <option value="normal">Normal</option>
+                                <option value="important">Important</option>
+                                <option value="urgent">Urgent</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label d-block">Channels</label>
+                        <div class="form-check form-check-inline">
+                            <input type="checkbox" id="notifyEmail" class="form-check-input" checked>
+                            <label for="notifyEmail" class="form-check-label">Email</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input type="checkbox" id="notifySMS" class="form-check-input">
+                            <label for="notifySMS" class="form-check-label">SMS</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input type="checkbox" id="notifyPush" class="form-check-input" checked>
+                            <label for="notifyPush" class="form-check-label">Push</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="notificationSchedule" class="form-label">Schedule</label>
+                        <select id="notificationSchedule" class="form-select">
+                            <option value="now">Send Now</option>
+                            <option value="schedule">Schedule for later</option>
+                        </select>
+                    </div>
+                    <div id="scheduleTimeGroup" style="display: none;">
+                        <label for="scheduleTime" class="form-label">Schedule Time</label>
+                        <input type="datetime-local" id="scheduleTime" class="form-control">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="notificationsManager.closeModal('sendNotificationModal')">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="notificationsManager.sendNotification()">Send</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Additional styles to complement base template */
+.notifications-list {
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.notification-item {
+    display: flex;
+    padding: 1rem;
+    border-bottom: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.notification-item:hover {
+    background-color: rgba(0,0,0,0.02);
+}
+
+.notification-item.unread {
+    background-color: rgba(67, 97, 238, 0.05);
+    border-left: 3px solid var(--primary);
+}
+
+.notification-item.important {
+    border-left: 3px solid #ffc107;
+}
+
+.notification-item.urgent {
+    border-left: 3px solid #dc3545;
+}
+
+.notification-icon {
+    font-size: 1.5rem;
+    margin-right: 1rem;
+    min-width: 40px;
+    text-align: center;
+}
+
+.notification-content {
+    flex: 1;
+}
+
+.notification-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.25rem;
+}
+
+.notification-title {
+    font-weight: 600;
+}
+
+.notification-time {
+    font-size: 0.8rem;
+    color: var(--gray);
+    white-space: nowrap;
+    margin-left: 1rem;
+}
+
+.notification-message {
+    color: var(--gray);
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+}
+
+.notification-meta {
+    display: flex;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+}
+
+.notification-type {
+    background: #f0f0f0;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    color: #666;
+}
+
+.notification-priority {
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    text-transform: capitalize;
+}
+
+.notification-priority.important {
+    background: rgba(255, 193, 7, 0.1);
+    color: #856404;
+}
+
+.notification-priority.urgent {
+    background: rgba(220, 53, 69, 0.1);
+    color: #dc3545;
+}
+
+.notification-actions {
+    opacity: 0;
+    transition: opacity 0.2s;
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+}
+
+.notification-item:hover .notification-actions {
+    opacity: 1;
+}
+
+.list-group-item-action.active {
+    background-color: var(--primary);
+    border-color: var(--primary);
+    color: white;
+}
+
+.list-group-item-action.active:hover {
+    background-color: var(--primary-dark);
+}
+
+/* Form switches */
+.form-switch .form-check-input {
+    width: 2.5em;
+    margin-left: -2.5em;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='rgba%280,0,0,0.25%29'/%3e%3c/svg%3e");
+    background-position: left center;
+    transition: background-position 0.15s ease-in-out;
+}
+
+.form-switch .form-check-input:checked {
+    background-position: right center;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e");
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .notification-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .notification-time {
+        margin-left: 0;
+        margin-top: 0.25rem;
+    }
+    .notification-actions {
+        opacity: 1;
+        margin-top: 0.5rem;
+        justify-content: flex-start;
+    }
+}
+</style>
+
+<script>
+// ==================== GLOBAL TOAST AND AUTH FALLBACKS ====================
+if (typeof showToast !== 'function') {
+    window.showToast = function(message, type = 'info') {
+        console.log(`Toast [${type}]: ${message}`);
+        alert(message);
+    };
+}
+if (typeof authManager === 'undefined') {
+    window.authManager = {
+        token: localStorage.getItem('access_token'),
+        userRole: localStorage.getItem('user_role'),
+        getAuthHeaders: function() {
+            return {
+                'Content-Type': 'application/json',
+                'Authorization': this.token ? `Bearer ${this.token}` : ''
+            };
+        },
+        isAuthenticated: function() {
+            return !!this.token;
+        },
+        logout: function(redirect = true) {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('refresh_token');
+            localStorage.removeItem('user');
+            localStorage.removeItem('user_role');
+            if (redirect) window.location.href = '/login/';
+        }
+    };
+}
+
+// ==================== NOTIFICATIONS MANAGER ====================
+class NotificationsManager {
+    constructor() {
+        this.notifications = [];
+        this.currentPage = 1;
+        this.totalPages = 1;
+        this.filterType = 'all';
+        this.filterUnread = true;
+        this.filterImportant = false;
+        this.filterToday = false;
+        this.currentNotification = null;
+        this.init();
+    }
+
+    async init() {
+        this.loadNotificationPreferences();
+        this.setupEventListeners();
+        await this.loadNotifications();
+    }
+
+    async loadNotifications() {
+        if (!authManager.isAuthenticated()) return;
+
+        const list = document.getElementById('notificationsList');
+        list.innerHTML = '<div class="text-center p-5"><div class="spinner-border text-primary"></div></div>';
+
+        try {
+            let url = '/api/notifications/?page=' + this.currentPage;
+            const params = [];
+            if (this.filterUnread) params.push('read=false');
+            if (this.filterImportant) params.push('important=true');
+            if (this.filterToday) params.push('today=true');
+            if (this.filterType !== 'all') params.push('type=' + this.filterType);
+            if (params.length) url += '&' + params.join('&');
+
+            const response = await fetch(url, {
+                headers: authManager.getAuthHeaders()
+            });
+            if (!response.ok) throw new Error('Failed to load notifications');
+
+            const data = await response.json();
+            this.notifications = data.results || [];
+            this.totalPages = Math.ceil(data.count / 20) || 1;
+            this.updateStats();
+            this.renderNotifications();
+            this.updatePagination();
+        } catch (error) {
+            console.error('Error loading notifications:', error);
+            list.innerHTML = '<div class="text-center p-5 text-danger">Failed to load notifications</div>';
+        }
+    }
+
+    renderNotifications() {
+        const list = document.getElementById('notificationsList');
+        const emptyState = document.getElementById('emptyState');
+
+        if (this.notifications.length === 0) {
+            list.style.display = 'none';
+            emptyState.style.display = 'block';
+            return;
+        }
+
+        list.style.display = 'block';
+        emptyState.style.display = 'none';
+
+        list.innerHTML = this.notifications.map(n => this.renderNotificationItem(n)).join('');
+
+        // Attach click handlers
+        document.querySelectorAll('.notification-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                const id = item.dataset.id;
+                const notification = this.notifications.find(n => n.id == id);
+                this.showNotificationDetails(notification);
+            });
+        });
+
+        // Attach action button handlers
+        document.querySelectorAll('.mark-read-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const id = btn.dataset.id;
+                this.markAsRead(id);
+            });
+        });
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const id = btn.dataset.id;
+                this.deleteNotification(id);
+            });
+        });
+    }
+
+    renderNotificationItem(n) {
+        const icon = this.getIcon(n.notification_type);
+        const unreadClass = n.read ? '' : 'unread';
+        const priorityClass = n.priority || '';
+        const time = this.formatRelativeTime(n.created_at);
+        return `
+            <div class="notification-item ${unreadClass} ${priorityClass}" data-id="${n.id}">
+                <div class="notification-icon">${icon}</div>
+                <div class="notification-content">
+                    <div class="notification-header">
+                        <span class="notification-title">${this.escapeHtml(n.title)}</span>
+                        <span class="notification-time">${time}</span>
+                    </div>
+                    <div class="notification-message">${this.escapeHtml(n.message.substring(0, 100))}${n.message.length > 100 ? '…' : ''}</div>
+                    <div class="notification-meta">
+                        <span class="notification-type">${this.formatType(n.notification_type)}</span>
+                        ${n.priority ? `<span class="notification-priority ${n.priority}">${n.priority}</span>` : ''}
+                    </div>
+                </div>
+                <div class="notification-actions">
+                    <button class="btn btn-sm btn-outline-primary mark-read-btn" data-id="${n.id}" title="Mark as read"><i class="fas fa-check"></i></button>
+                    <button class="btn btn-sm btn-outline-danger delete-btn" data-id="${n.id}" title="Delete"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+        `;
+    }
+
+    async markAsRead(id) {
+        try {
+            const response = await fetch(`/api/notifications/${id}/mark-read/`, {
+                method: 'POST',
+                headers: authManager.getAuthHeaders()
+            });
+            if (response.ok) {
+                const notification = this.notifications.find(n => n.id == id);
+                if (notification) notification.read = true;
+                this.renderNotifications();
+                this.updateStats();
+            }
+        } catch (error) {
+            console.error('Error marking as read:', error);
+        }
+    }
+
+    async markAllAsRead() {
+        try {
+            const response = await fetch('/api/notifications/mark-all-read/', {
+                method: 'POST',
+                headers: authManager.getAuthHeaders()
+            });
+            if (response.ok) {
+                this.notifications.forEach(n => n.read = true);
+                this.renderNotifications();
+                this.updateStats();
+                showToast('All notifications marked as read', 'success');
+            }
+        } catch (error) {
+            showToast('Failed to mark all as read', 'danger');
+        }
+    }
+
+    async deleteNotification(id) {
+        if (!confirm('Delete this notification?')) return;
+        try {
+            const response = await fetch(`/api/notifications/${id}/`, {
+                method: 'DELETE',
+                headers: authManager.getAuthHeaders()
+            });
+            if (response.ok) {
+                this.notifications = this.notifications.filter(n => n.id != id);
+                this.renderNotifications();
+                this.updateStats();
+                showToast('Notification deleted', 'success');
+            }
+        } catch (error) {
+            showToast('Failed to delete notification', 'danger');
+        }
+    }
+
+    async clearAllNotifications() {
+        if (!confirm('Clear all notifications? This cannot be undone.')) return;
+        try {
+            const response = await fetch('/api/notifications/clear-all/', {
+                method: 'POST',
+                headers: authManager.getAuthHeaders()
+            });
+            if (response.ok) {
+                this.notifications = [];
+                this.renderNotifications();
+                this.updateStats();
+                showToast('All notifications cleared', 'success');
+            }
+        } catch (error) {
+            showToast('Failed to clear notifications', 'danger');
+        }
+    }
+
+    async loadNotificationPreferences() {
+        try {
+            const response = await fetch('/api/notification-preferences/', {
+                headers: authManager.getAuthHeaders()
+            });
+            if (response.ok) {
+                const data = await response.json();
+                document.getElementById('emailNotifications').checked = data.email_notifications ?? true;
+                document.getElementById('smsNotifications').checked = data.sms_notifications ?? false;
+                document.getElementById('pushNotifications').checked = data.push_notifications ?? true;
+                document.getElementById('morningReminders').checked = data.morning_reminder ?? true;
+                document.getElementById('preClassAlerts').checked = data.pre_class_reminder ?? true;
+            }
+        } catch (error) {
+            console.error('Error loading preferences:', error);
+        }
+    }
+
+    async saveNotificationSettings() {
+        const settings = {
+            email_notifications: document.getElementById('emailNotifications').checked,
+            sms_notifications: document.getElementById('smsNotifications').checked,
+            push_notifications: document.getElementById('pushNotifications').checked,
+            morning_reminder: document.getElementById('morningReminders').checked,
+            pre_class_reminder: document.getElementById('preClassAlerts').checked
+        };
+        try {
+            const response = await fetch('/api/notification-preferences/', {
+                method: 'PUT',
+                headers: authManager.getAuthHeaders(),
+                body: JSON.stringify(settings)
+            });
+            if (response.ok) {
+                showToast('Notification settings saved', 'success');
+            } else {
+                showToast('Failed to save settings', 'danger');
+            }
+        } catch (error) {
+            showToast('Network error', 'danger');
+        }
+    }
+
+    showNotificationDetails(notification) {
+        this.currentNotification = notification;
+        document.getElementById('notificationModalTitle').textContent = notification.title;
+        document.getElementById('notificationModalType').textContent = this.formatType(notification.notification_type);
+        document.getElementById('notificationModalTime').textContent = this.formatAbsoluteTime(notification.created_at);
+        document.getElementById('notificationModalContent').innerHTML = notification.message;
+        // Show/hide reply button based on type
+        document.getElementById('replyBtn').style.display = notification.notification_type === 'message' ? 'inline-block' : 'none';
+        // Toggle importance star
+        const star = document.getElementById('importanceStar');
+        if (notification.important) {
+            star.style.color = '#ffc107';
+        } else {
+            star.style.color = '#6c757d';
+        }
+        // Use Bootstrap modal if available, else manual
+        const modal = document.getElementById('notificationDetailsModal');
+        modal.style.display = 'block';
+        document.body.style.overflow = 'hidden';
+    }
+
+    closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        modal.style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+
+    toggleNotificationImportance() {
+        // Placeholder – implement if your API supports toggling importance
+        showToast('Toggle importance feature coming soon', 'info');
+    }
+
+    archiveNotification() {
+        // Placeholder – implement if needed
+        this.closeModal('notificationDetailsModal');
+    }
+
+    replyToNotification() {
+        showToast('Reply feature coming soon', 'info');
+    }
+
+    async sendNotification() {
+        // For admin/HOD – implement later
+        alert('Send notification not yet implemented');
+    }
+
+    updateStats() {
+        const total = this.notifications.length;
+        const unread = this.notifications.filter(n => !n.read).length;
+        const important = this.notifications.filter(n => n.important).length;
+        document.getElementById('totalCount').textContent = total;
+        document.getElementById('unreadCount').textContent = unread;
+        document.getElementById('importantCount').textContent = important;
+    }
+
+    updatePagination() {
+        const pagination = document.getElementById('pagination');
+        if (this.totalPages <= 1) {
+            pagination.style.display = 'none';
+            return;
+        }
+        pagination.style.display = 'flex';
+        document.getElementById('pageInfo').textContent = `Page ${this.currentPage} of ${this.totalPages}`;
+        document.getElementById('prevPage').disabled = this.currentPage === 1;
+        document.getElementById('nextPage').disabled = this.currentPage === this.totalPages;
+    }
+
+    setupEventListeners() {
+        // Filters
+        document.getElementById('filterUnread').addEventListener('change', (e) => {
+            this.filterUnread = e.target.checked;
+            this.currentPage = 1;
+            this.loadNotifications();
+        });
+        document.getElementById('filterImportant').addEventListener('change', (e) => {
+            this.filterImportant = e.target.checked;
+            this.currentPage = 1;
+            this.loadNotifications();
+        });
+        document.getElementById('filterToday').addEventListener('change', (e) => {
+            this.filterToday = e.target.checked;
+            this.currentPage = 1;
+            this.loadNotifications();
+        });
+
+        // Type filters
+        document.querySelectorAll('.type-filter').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.type-filter').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                this.filterType = btn.dataset.type;
+                this.currentPage = 1;
+                this.loadNotifications();
+            });
+        });
+
+        // Pagination
+        document.getElementById('prevPage').addEventListener('click', () => {
+            if (this.currentPage > 1) {
+                this.currentPage--;
+                this.loadNotifications();
+            }
+        });
+        document.getElementById('nextPage').addEventListener('click', () => {
+            if (this.currentPage < this.totalPages) {
+                this.currentPage++;
+                this.loadNotifications();
+            }
+        });
+
+        // Schedule toggle in send modal
+        document.getElementById('notificationSchedule')?.addEventListener('change', (e) => {
+            const group = document.getElementById('scheduleTimeGroup');
+            group.style.display = e.target.value === 'schedule' ? 'block' : 'none';
+        });
+
+        // Click on overlay to close modals (manual)
+        document.addEventListener('click', (e) => {
+            if (e.target.classList.contains('modal')) {
+                e.target.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+        });
+    }
+
+    // Utility methods
+    getIcon(type) {
+        const icons = {
+            'class_reminder': '⏰',
+            'venue_change': '📍',
+            'timetable_update': '📅',
+            'system_alert': '⚠️',
+            'morning_reminder': '☀️',
+            'venue_conflict': '⚠️',
+            'message': '✉️',
+            'announcement': '📢',
+            'grade_update': '📝'
+        };
+        return icons[type] || '🔔';
+    }
+
+    formatType(type) {
+        return type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+    }
+
+    formatRelativeTime(timestamp) {
+        const date = new Date(timestamp);
+        const now = new Date();
+        const diff = now - date;
+        if (diff < 60000) return 'Just now';
+        if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+        if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+        if (diff < 604800000) return `${Math.floor(diff / 86400000)}d ago`;
+        return date.toLocaleDateString();
+    }
+
+    formatAbsoluteTime(timestamp) {
+        const d = new Date(timestamp);
+        return d.toLocaleString('en-US', {
+            weekday: 'short', year: 'numeric', month: 'short', day: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+        });
+    }
+
+    escapeHtml(unsafe) {
+        if (!unsafe) return '';
+        return unsafe
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+}
+
+// Initialize the manager when DOM is ready
+document.addEventListener('DOMContentLoaded', () => {
+    window.notificationsManager = new NotificationsManager();
+});
+</script>
+{% endblock %}

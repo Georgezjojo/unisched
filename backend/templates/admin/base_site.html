@@ -1,0 +1,20 @@
+<!-- backend/templates/admin/base_site.html -->
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}University Timetable System Admin{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" type="text/css" href="{% static 'css/admin_custom.css' %}">
+{% endblock %}
+
+{% block branding %}
+    <h1 id="site-name">
+        <a href="{% url 'admin:index' %}">
+            🏫 University Timetable System - Admin
+        </a>
+    </h1>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

@@ -1,0 +1,1136 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}UniSched AI · University of Embu{% endblock %}</title>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+
+    <!-- Google Fonts & Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'css/responsive.css' %}">
+
+    {% block extra_css %}{% endblock %}
+
+    <style>
+        /* (All CSS remains exactly as in your original file – unchanged) */
+        :root {
+            --primary: #4361ee;
+            --primary-dark: #3a56d4;
+            --secondary: #7209b7;
+            --success: #06d6a0;
+            --warning: #ffb703;
+            --danger: #e63946;
+            --dark: #1e1e2f;
+            --light: #f8f9fa;
+            --gray: #6c757d;
+            --border-radius: 12px;
+            --box-shadow: 0 8px 30px rgba(0,0,0,0.05);
+            --transition: all 0.3s ease;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f5f7fb;
+            margin: 0;
+            color: #333;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.9);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.3s;
+        }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #e0e0e0;
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 1rem;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9998;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            background: white;
+            border-left: 4px solid var(--primary);
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            padding: 12px 16px;
+            min-width: 280px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s;
+        }
+        .toast-success { border-left-color: var(--success); }
+        .toast-error { border-left-color: var(--danger); }
+        .toast-warning { border-left-color: var(--warning); }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-close {
+            margin-left: auto;
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: var(--gray);
+        }
+
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: white;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.03);
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        .sidebar.collapsed {
+            width: 80px;
+        }
+        .sidebar.collapsed .logo-text,
+        .sidebar.collapsed .nav-link span,
+        .sidebar.collapsed .user-info,
+        .sidebar.collapsed .system-status {
+            display: none;
+        }
+        .sidebar-header {
+            padding: 24px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo img {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            object-fit: cover;
+        }
+        .logo-text h2 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin: 0;
+            color: var(--dark);
+        }
+        .logo-text p {
+            font-size: 0.75rem;
+            color: var(--gray);
+            margin: 0;
+        }
+        .sidebar-toggle {
+            background: none;
+            border: none;
+            color: var(--gray);
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        .sidebar-nav {
+            flex: 1;
+            padding: 20px 0;
+        }
+        .nav-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .nav-item {
+            margin: 4px 8px;
+        }
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: var(--border-radius);
+            color: var(--gray);
+            text-decoration: none;
+            transition: var(--transition);
+            font-weight: 500;
+        }
+        .nav-link i {
+            width: 20px;
+            font-size: 1.2rem;
+        }
+        .nav-link:hover,
+        .nav-link.active {
+            background: linear-gradient(135deg, rgba(67,97,238,0.1) 0%, rgba(114,9,183,0.05) 100%);
+            color: var(--primary);
+        }
+        .badge-notification {
+            background: var(--danger);
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 20px;
+            margin-left: auto;
+        }
+        .nav-divider {
+            height: 1px;
+            background: #f0f0f0;
+            margin: 16px 8px;
+        }
+        .logout-btn {
+            width: 100%;
+            background: none;
+            border: none;
+            text-align: left;
+            font-family: inherit;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        .sidebar-footer {
+            padding: 20px;
+            border-top: 1px solid #f0f0f0;
+        }
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 1rem;
+            background-size: cover;
+            background-position: center;
+        }
+        .user-info h4 {
+            margin: 0;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        .user-role {
+            margin: 0;
+            font-size: 0.8rem;
+            color: var(--gray);
+        }
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: var(--gray);
+        }
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        .status-indicator.online { background: var(--success); }
+
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            transition: var(--transition);
+            background: #f5f7fb;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar.collapsed + .main-content {
+            margin-left: 80px;
+        }
+
+        .top-bar {
+            background: white;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .top-bar-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .menu-toggle {
+            background: none;
+            border: none;
+            font-size: 1.3rem;
+            color: var(--gray);
+            cursor: pointer;
+            display: none;
+        }
+        .breadcrumb h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0 0 4px;
+            color: var(--dark);
+        }
+        .breadcrumb-list {
+            display: flex;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            gap: 8px;
+            font-size: 0.85rem;
+        }
+        .breadcrumb-item a {
+            color: var(--gray);
+            text-decoration: none;
+        }
+        .breadcrumb-item::after {
+            content: '/';
+            margin-left: 8px;
+            color: var(--gray);
+        }
+        .breadcrumb-item:last-child::after { display: none; }
+
+        .top-bar-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .btn-icon {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            color: var(--gray);
+            cursor: pointer;
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+        .btn-icon:hover {
+            background: #f0f0f0;
+        }
+
+        .notification-bell-container {
+            position: relative;
+        }
+        .notification-count {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: var(--danger);
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 20px;
+            transform: translate(25%, -25%);
+        }
+        .notification-dropdown {
+            position: absolute;
+            top: 50px;
+            right: 0;
+            width: 320px;
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            display: none;
+            z-index: 1000;
+        }
+        .notification-dropdown.show { display: block; }
+        .notification-header,
+        .notification-footer {
+            padding: 16px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .notification-footer { border-bottom: none; border-top: 1px solid #f0f0f0; }
+        .notification-header h4 { margin: 0; font-weight: 600; }
+        .btn-link {
+            background: none;
+            border: none;
+            color: var(--primary);
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .notification-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .notification-empty {
+            padding: 30px;
+            text-align: center;
+            color: var(--gray);
+        }
+
+        .user-menu-container {
+            position: relative;
+        }
+        .user-menu-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: none;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .user-menu-btn:hover {
+            background: #f0f0f0;
+        }
+        .user-avatar-sm {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            background-size: cover;
+            background-position: center;
+        }
+        .user-menu-dropdown {
+            position: absolute;
+            top: 50px;
+            right: 0;
+            width: 260px;
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            display: none;
+            z-index: 1000;
+        }
+        .user-menu-dropdown.show { display: block; }
+        .user-menu-header {
+            padding: 16px;
+            display: flex;
+            gap: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .user-avatar-md {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 1.2rem;
+            background-size: cover;
+            background-position: center;
+        }
+        .user-menu-info h4 {
+            margin: 0 0 4px;
+            font-weight: 600;
+        }
+        .user-menu-info p {
+            margin: 2px 0;
+            font-size: 0.8rem;
+            color: var(--gray);
+        }
+        .user-menu-items {
+            padding: 8px 0;
+        }
+        .user-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: var(--dark);
+            text-decoration: none;
+            transition: var(--transition);
+            width: 100%;
+            border: none;
+            background: none;
+            font-family: inherit;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+        .user-menu-item:hover {
+            background: #f8f9fa;
+        }
+        .user-menu-divider {
+            height: 1px;
+            background: #f0f0f0;
+            margin: 8px 0;
+        }
+
+        .page-content {
+            padding: 24px;
+            flex: 1;
+        }
+
+        .main-footer {
+            background: white;
+            padding: 16px 24px;
+            border-top: 1px solid #f0f0f0;
+        }
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--gray);
+        }
+        .footer-links a {
+            color: var(--gray);
+            text-decoration: none;
+            margin: 0 4px;
+        }
+        .footer-links a:hover {
+            color: var(--primary);
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                position: fixed;
+                z-index: 1001;
+            }
+            .sidebar.mobile-show {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0 !important;
+            }
+            .menu-toggle {
+                display: block;
+            }
+            .top-bar {
+                padding: 12px 16px;
+            }
+            .breadcrumb h1 {
+                font-size: 1.2rem;
+            }
+            .footer-content {
+                flex-direction: column;
+                gap: 8px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner"></div>
+        <p>Loading UniSched AI...</p>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <img src="{% static 'images/university-logo.png' %}" alt="University of Embu">
+                    <div class="logo-text">
+                        <h2>UniSched AI</h2>
+                        <p>University of Embu</p>
+                    </div>
+                </div>
+                <button class="sidebar-toggle" id="sidebarToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <ul class="nav-menu">
+                    <!-- Common Dashboard -->
+                    <li class="nav-item">
+                        <a href="{% url 'dashboard' %}" class="nav-link">
+                            <i class="fas fa-home"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+
+                    <!-- Student-only -->
+                    <li class="nav-item student-only" style="display: none;">
+                        <a href="{% url 'grades' %}" class="nav-link">
+                            <i class="fas fa-graduation-cap"></i>
+                            <span>My Grades</span>
+                        </a>
+                    </li>
+                    <li class="nav-item student-only" style="display: none;">
+                        <a href="{% url 'exams' %}" class="nav-link">
+                            <i class="fas fa-pencil-alt"></i>
+                            <span>Exam Schedule</span>
+                        </a>
+                    </li>
+                    <li class="nav-item student-only" style="display: none;">
+                        <a href="{% url 'attendance' %}" class="nav-link">
+                            <i class="fas fa-calendar-check"></i>
+                            <span>Attendance</span>
+                        </a>
+                    </li>
+                    <li class="nav-item student-only" style="display: none;">
+                        <a href="{% url 'materials' %}" class="nav-link">
+                            <i class="fas fa-book-open"></i>
+                            <span>Course Materials</span>
+                        </a>
+                    </li>
+                    <li class="nav-item student-only" style="display: none;">
+                        <a href="{% url 'timetable' %}" class="nav-link">
+                            <i class="fas fa-calendar-alt"></i>
+                            <span>My Timetable</span>
+                        </a>
+                    </li>
+
+                    <!-- Lecturer-only -->
+                    <li class="nav-item lecturer-only" style="display: none;">
+                        <a href="{% url 'timetable' %}" class="nav-link">
+                            <i class="fas fa-calendar-alt"></i>
+                            <span>My Timetable</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item lecturer-only" style="display: none;">
+    <a href="{% url 'lecturer_materials' %}" class="nav-link">
+        <i class="fas fa-upload"></i>
+                        <span>Teaching Materials</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item lecturer-only" style="display: none;">
+                        <a href="{% url 'lecturer_units' %}" class="nav-link">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                            <span>My Units</span>
+                        </a>
+                    </li>
+
+                    <!-- Dean-only -->
+                    <li class="nav-item dean-only" style="display: none;">
+                        <a href="{% url 'dean_departments' %}" class="nav-link">
+                            <i class="fas fa-building"></i>
+                            <span>Departments</span>
+                        </a>
+                    </li>
+                    <li class="nav-item dean-only" style="display: none;">
+                        <a href="{% url 'dean_timetables' %}" class="nav-link">
+                            <i class="fas fa-calendar-alt"></i>
+                            <span>School Timetables</span>
+                        </a>
+                    </li>
+                    <li class="nav-item dean-only" style="display: none;">
+                        <a href="{% url 'dean_reports' %}" class="nav-link">
+                            <i class="fas fa-chart-bar"></i>
+                            <span>Reports</span>
+                        </a>
+                    </li>
+
+                    <!-- Common -->
+                    <li class="nav-item">
+                        <a href="{% url 'notifications' %}" class="nav-link">
+                            <i class="fas fa-bell"></i>
+                            <span>Notifications</span>
+                            <span class="badge-notification" id="notificationBadge">0</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'profile' %}" class="nav-link">
+                            <i class="fas fa-user"></i>
+                            <span>My Profile</span>
+                        </a>
+                    </li>
+
+                    <!-- Admin/HOD/UniTimetabler -->
+                    <li class="nav-item admin-only" style="display: none;">
+                        <a href="{% url 'generate_timetable' %}" class="nav-link">
+                            <i class="fas fa-magic"></i>
+                            <span>Generate Timetable</span>
+                        </a>
+                    </li>
+                    <li class="nav-item admin-only" style="display: none;">
+                        <a href="{% url 'venue_list' %}" class="nav-link">
+                            <i class="fas fa-building"></i>
+                            <span>Venue Management</span>
+                        </a>
+                    </li>
+                    <li class="nav-item admin-only" style="display: none;">
+                        <a href="{% url 'report_dashboard' %}" class="nav-link">
+                            <i class="fas fa-chart-bar"></i>
+                            <span>Reports & Analytics</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-divider"></li>
+
+                    <li class="nav-item">
+                        <a href="{% url 'notification_settings' %}" class="nav-link">
+                            <i class="fas fa-cog"></i>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'help' %}" class="nav-link">
+                            <i class="fas fa-question-circle"></i>
+                            <span>Help & Support</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <button id="logoutBtn" class="nav-link logout-btn">
+                            <i class="fas fa-sign-out-alt"></i>
+                            <span>Logout</span>
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-info">
+                        <h4 id="userName">Loading...</h4>
+                        <p id="userRole" class="user-role">User</p>
+                    </div>
+                </div>
+                <div class="system-status">
+                    <span class="status-indicator online"></span>
+                    <span>System Online</span>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content" id="mainContent">
+            <header class="top-bar">
+                <div class="top-bar-left">
+                    <button class="menu-toggle" id="menuToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="breadcrumb">
+                        <h1 id="pageTitle">{% block page_title %}Dashboard{% endblock %}</h1>
+                        <ol class="breadcrumb-list">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            {% block breadcrumb %}{% endblock %}
+                        </ol>
+                    </div>
+                </div>
+                <div class="top-bar-right">
+                    <button class="btn-icon" id="fullscreenToggle" title="Toggle Fullscreen">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                    <button class="btn-icon" id="themeToggle" title="Toggle Theme">
+                        <i class="fas fa-moon"></i>
+                    </button>
+
+                    <div class="notification-bell-container">
+                        <button class="btn-icon" id="notificationBell" title="Notifications">
+                            <i class="fas fa-bell"></i>
+                            <span class="notification-count" id="notificationCount">0</span>
+                        </button>
+                        <div class="notification-dropdown" id="notificationDropdown">
+                            <div class="notification-header">
+                                <h4>Notifications</h4>
+                                <button class="btn-link" id="markAllRead">Mark all as read</button>
+                            </div>
+                            <div class="notification-list" id="notificationList">
+                                <div class="notification-empty">
+                                    <i class="fas fa-bell-slash"></i>
+                                    <p>No new notifications</p>
+                                </div>
+                            </div>
+                            <div class="notification-footer">
+                                <a href="{% url 'notifications' %}" class="btn-link">View all notifications</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="user-menu-container">
+                        <button class="user-menu-btn" id="userMenuBtn">
+                            <div class="user-avatar-sm" id="userAvatarSm">U</div>
+                            <span id="userNameSm">User</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="user-menu-dropdown" id="userMenuDropdown">
+                            <div class="user-menu-header">
+                                <div class="user-avatar-md" id="userAvatarMd">U</div>
+                                <div class="user-menu-info">
+                                    <h4 id="userMenuName">Loading...</h4>
+                                    <p id="userMenuRole">Role</p>
+                                    <p id="userMenuEmail">email@embu.ac.ke</p>
+                                </div>
+                            </div>
+                            <div class="user-menu-items">
+                                <a href="{% url 'profile' %}" class="user-menu-item">
+                                    <i class="fas fa-user"></i>
+                                    <span>My Profile</span>
+                                </a>
+                                <a href="{% url 'notification_settings' %}" class="user-menu-item">
+                                    <i class="fas fa-bell"></i>
+                                    <span>Notification Settings</span>
+                                </a>
+                                <div class="user-menu-divider"></div>
+                                <button class="user-menu-item" id="userMenuLogout">
+                                    <i class="fas fa-sign-out-alt"></i>
+                                    <span>Logout</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-content">
+                {% block content %}
+                {% endblock %}
+            </div>
+
+            <footer class="main-footer">
+                <div class="footer-content">
+                    <div class="footer-left">
+                        <p>&copy; 2024 University of Embu. All rights reserved.</p>
+                        <p class="footer-links">
+                            <a href="{% url 'privacy' %}">Privacy Policy</a> |
+                            <a href="{% url 'terms' %}">Terms of Service</a> |
+                            <a href="{% url 'contact' %}">Contact Us</a>
+                        </p>
+                    </div>
+                    <div class="footer-right">
+                        <p class="system-version">
+                            UniSched AI v1.0.0 |
+                            <span id="currentDateTime">Loading...</span>
+                        </p>
+                    </div>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- JavaScript Files (deferred) -->
+    <script src="{% static 'js/main.js' %}" defer></script>
+    <script src="{% static 'js/auth.js' %}" defer></script>
+    <script src="{% static 'js/utils.js' %}" defer></script>
+    <script src="{% static 'js/notification.js' %}" defer></script>
+    <script src="{% static 'js/notifications.js' %}" defer></script>
+
+    <!-- Global fallback functions – safe, no recursion -->
+    <script>
+        // Ensure showToast exists
+        if (typeof window.showToast !== 'function') {
+            window.showToast = function(message, type = 'info') {
+                console.log(`Toast [${type}]: ${message}`);
+                const container = document.getElementById('toastContainer');
+                if (container) {
+                    const toast = document.createElement('div');
+                    toast.className = `toast toast-${type}`;
+                    toast.innerHTML = `
+                        <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'danger' ? 'exclamation-circle' : 'info-circle'}"></i>
+                        <span>${message}</span>
+                        <button class="toast-close" onclick="this.parentElement.remove()">&times;</button>
+                    `;
+                    container.appendChild(toast);
+                    setTimeout(() => toast.remove(), 5000);
+                } else {
+                    alert(message);
+                }
+            };
+        }
+
+        // Safe validateForm
+        window.validateForm = window.validateForm || function(form) {
+            if (!form) return true;
+            const required = form.querySelectorAll('[required]');
+            for (let field of required) {
+                if (!field.value.trim()) {
+                    window.showToast('Please fill in all required fields', 'danger');
+                    field.focus();
+                    return false;
+                }
+            }
+            return true;
+        };
+
+        // Define closeModal only if not already defined (prevents recursion with dashboard modals)
+        if (typeof window.closeModal !== 'function') {
+            window.closeModal = function(modalId) {
+                const modal = document.getElementById(modalId);
+                if (modal) {
+                    modal.style.display = 'none';
+                    document.body.style.overflow = '';
+                }
+            };
+        }
+
+        // Define switchSection only if not already defined (e.g., by dashboard_lecturer.html)
+        if (typeof window.switchSection !== 'function') {
+            window.switchSection = function(sectionId) {
+                console.log('switchSection called with', sectionId);
+                // If a more specific dashboard manager exists, use it
+                if (window.dashboardManager && typeof window.dashboardManager.switchSection === 'function') {
+                    window.dashboardManager.switchSection(sectionId);
+                } else {
+                    // Fallback: just show/hide sections if they exist
+                    document.querySelectorAll('.dashboard-section').forEach(s => s.classList.remove('active'));
+                    const target = document.getElementById(sectionId);
+                    if (target) target.classList.add('active');
+                }
+            };
+        }
+
+        // AuthManager fallback (minimal)
+        window.authManager = window.authManager || {
+            token: localStorage.getItem('access_token') || null,
+            user: null,
+            getAuthHeaders: function() {
+                return {
+                    'Content-Type': 'application/json',
+                    'Authorization': this.token ? `Bearer ${this.token}` : ''
+                };
+            },
+            isAuthenticated: function() {
+                return !!this.token;
+            },
+            authenticatedFetch: async function(url, options = {}) {
+                const token = this.token;
+                if (!token) throw new Error('No token');
+                const headers = {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`,
+                    ...options.headers
+                };
+                const response = await fetch(url, { ...options, headers });
+                if (response.status === 401 && this.refreshAccessToken) {
+                    const refreshed = await this.refreshAccessToken();
+                    if (refreshed) return this.authenticatedFetch(url, options);
+                }
+                return response;
+            }
+        };
+    </script>
+
+    {% block extra_js %}{% endblock %}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const overlay = document.getElementById('loadingOverlay');
+            if (overlay) overlay.style.display = 'none';
+
+            function updateDateTime() {
+                const now = new Date();
+                const options = { 
+                    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+                    hour: '2-digit', minute: '2-digit', second: '2-digit'
+                };
+                const el = document.getElementById('currentDateTime');
+                if (el) el.textContent = now.toLocaleDateString('en-US', options);
+            }
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+
+            // Load user data if authenticated
+            if (window.authManager && window.authManager.isAuthenticated()) {
+                if (window.authManager.user) {
+                    updateUIWithUser(window.authManager.user);
+                } else {
+                    loadUserData();
+                }
+            }
+
+            // Sidebar toggles
+            const sidebarToggle = document.getElementById('sidebarToggle');
+            const menuToggle = document.getElementById('menuToggle');
+            const sidebar = document.getElementById('sidebar');
+            if (sidebarToggle && sidebar) {
+                sidebarToggle.addEventListener('click', () => sidebar.classList.toggle('collapsed'));
+            }
+            if (menuToggle && sidebar) {
+                menuToggle.addEventListener('click', () => sidebar.classList.toggle('mobile-show'));
+            }
+
+            // User menu dropdown
+            const userMenuBtn = document.getElementById('userMenuBtn');
+            const userMenuDropdown = document.getElementById('userMenuDropdown');
+            if (userMenuBtn && userMenuDropdown) {
+                userMenuBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    userMenuDropdown.classList.toggle('show');
+                });
+                document.addEventListener('click', (e) => {
+                    if (!userMenuBtn.contains(e.target) && !userMenuDropdown.contains(e.target)) {
+                        userMenuDropdown.classList.remove('show');
+                    }
+                });
+            }
+
+            // Notification dropdown
+            const notificationBell = document.getElementById('notificationBell');
+            const notificationDropdown = document.getElementById('notificationDropdown');
+            if (notificationBell && notificationDropdown) {
+                notificationBell.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    notificationDropdown.classList.toggle('show');
+                });
+                document.addEventListener('click', (e) => {
+                    if (!notificationBell.contains(e.target) && !notificationDropdown.contains(e.target)) {
+                        notificationDropdown.classList.remove('show');
+                    }
+                });
+            }
+
+            // Logout handler
+            let isLoggingOut = false;
+            const logoutButtons = document.querySelectorAll('#logoutBtn, #userMenuLogout');
+            logoutButtons.forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (isLoggingOut) return;
+                    if (!confirm('Are you sure you want to logout?')) return;
+                    isLoggingOut = true;
+                    const originalText = btn.innerHTML;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging out...';
+                    btn.disabled = true;
+
+                    try {
+                        if (window.authManager && typeof window.authManager.logout === 'function') {
+                            await window.authManager.logout(true);
+                        } else {
+                            const token = localStorage.getItem('access_token');
+                            if (token) {
+                                await fetch('/api/auth/logout/', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                                    body: JSON.stringify({ refresh: localStorage.getItem('refresh_token') })
+                                }).catch(e => console.warn('Logout API call failed:', e));
+                            }
+                            localStorage.clear();
+                            sessionStorage.clear();
+                            window.location.href = '/login/';
+                        }
+                    } catch (error) {
+                        console.error('Logout error:', error);
+                        localStorage.clear();
+                        sessionStorage.clear();
+                        window.location.href = '/login/';
+                    } finally {
+                        if (!window.location.pathname.includes('/login')) {
+                            btn.innerHTML = originalText;
+                            btn.disabled = false;
+                            isLoggingOut = false;
+                        }
+                    }
+                });
+            });
+        });
+
+        function updateUIWithUser(data) {
+            const fullName = (data.first_name || '') + ' ' + (data.last_name || '');
+            ['userName', 'userNameSm', 'userMenuName'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = fullName.trim() || 'User';
+            });
+            const roleDisplay = data.role ? data.role.charAt(0).toUpperCase() + data.role.slice(1) : 'User';
+            ['userRole', 'userMenuRole'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = roleDisplay;
+            });
+            const emailEl = document.getElementById('userMenuEmail');
+            if (emailEl) emailEl.textContent = data.email || '';
+
+            const initials = (data.first_name?.charAt(0) || '') + (data.last_name?.charAt(0) || '');
+            const avatarText = initials || 'U';
+            ['userAvatar', 'userAvatarSm', 'userAvatarMd'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    if (data.profile_picture) {
+                        el.style.backgroundImage = `url('${data.profile_picture}')`;
+                        el.style.backgroundSize = 'cover';
+                        el.style.backgroundPosition = 'center';
+                        el.textContent = '';
+                    } else {
+                        el.style.backgroundImage = '';
+                        el.textContent = avatarText;
+                    }
+                }
+            });
+
+            // Role-based menu visibility
+            const adminRoles = ['admin', 'timetable_head', 'school_timetabler', 'hod', 'university_timetabler'];
+            const isAdmin = data.role && adminRoles.includes(data.role);
+            document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin ? '' : 'none');
+            document.querySelectorAll('.student-only').forEach(el => el.style.display = data.role === 'student' ? '' : 'none');
+            document.querySelectorAll('.lecturer-only').forEach(el => el.style.display = data.role === 'lecturer' ? '' : 'none');
+            document.querySelectorAll('.dean-only').forEach(el => el.style.display = data.role === 'dean' ? '' : 'none');
+        }
+
+        async function loadUserData() {
+            const token = localStorage.getItem('access_token');
+            if (!token) return;
+            try {
+                const response = await fetch('/api/users/profile/', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    if (window.authManager) {
+                        window.authManager.user = data;
+                        if (typeof window.authManager.saveUserToStorage === 'function') {
+                            window.authManager.saveUserToStorage(data);
+                        }
+                    }
+                    updateUIWithUser(data);
+                } else if (response.status === 401) {
+                    localStorage.removeItem('access_token');
+                    localStorage.removeItem('refresh_token');
+                    window.location.href = '/login/';
+                }
+            } catch (error) {
+                console.error('Failed to load user data:', error);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1052 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Student Dashboard · UniSched AI{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+<link rel="stylesheet" href="{% static 'css/student_custom.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard student-dashboard">
+    <!-- ==================== OVERVIEW SECTION ==================== -->
+    <section id="overview" class="dashboard-section active">
+        <div class="section-header">
+            <h2 class="page-title">Student Dashboard</h2>
+            <div class="section-actions">
+                <button class="btn btn-primary" onclick="window.refreshDashboard()">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+                <button class="btn btn-secondary" onclick="window.downloadTimetable()">
+                    <i class="fas fa-download"></i> Download Timetable
+                </button>
+            </div>
+        </div>
+
+        <!-- Student Stats -->
+        <div class="stats-grid">
+            <div class="stat-card primary">
+                <div class="stat-icon"><i class="fas fa-book"></i></div>
+                <div class="stat-info">
+                    <h3 id="totalUnits">0</h3>
+                    <p>Enrolled Units</p>
+                </div>
+            </div>
+            <div class="stat-card success">
+                <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                <div class="stat-info">
+                    <h3 id="attendanceRate">0%</h3>
+                    <p>Attendance Rate</p>
+                </div>
+            </div>
+            <div class="stat-card warning">
+                <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                <div class="stat-info">
+                    <h3 id="weeklyClasses">0</h3>
+                    <p>Weekly Classes</p>
+                </div>
+            </div>
+            <div class="stat-card danger">
+                <div class="stat-icon"><i class="fas fa-pencil-alt"></i></div>
+                <div class="stat-info">
+                    <h3 id="upcomingExams">0</h3>
+                    <p>Upcoming Exams</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Two column layout -->
+        <div class="row mt-4">
+            <div class="col-md-8">
+                <!-- Today's Classes -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Today's Schedule</h3>
+                        <div class="date-display" id="currentDate"></div>
+                    </div>
+                    <div class="card-body">
+                        <div class="daily-schedule" id="todaySchedule"></div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h3 class="card-title">Quick Actions</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="quick-actions">
+                            <button class="action-btn" onclick="window.viewTimetable()">
+                                <i class="fas fa-calendar-alt"></i> View Timetable
+                            </button>
+                            <button class="action-btn" onclick="window.viewMaterials()">
+                                <i class="fas fa-folder-open"></i> Course Materials
+                            </button>
+                            <button class="action-btn" onclick="window.checkAttendance()">
+                                <i class="fas fa-check-circle"></i> Check Attendance
+                            </button>
+                            <button class="action-btn" onclick="window.viewGrades()">
+                                <i class="fas fa-star"></i> View Grades
+                            </button>
+                            <button class="action-btn" onclick="window.viewExams()">
+                                <i class="fas fa-pencil-alt"></i> Exams Schedule
+                            </button>
+                            <button class="action-btn" onclick="window.downloadMaterials()">
+                                <i class="fas fa-download"></i> Download All
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <!-- Upcoming Classes -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Next Classes</h3>
+                        <button class="btn btn-sm btn-secondary" onclick="window.switchDashboardSection('timetable')">View All</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="upcoming-classes" id="nextClasses"></div>
+                    </div>
+                </div>
+
+                <!-- Recent Notices -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h3 class="card-title">Recent Notices</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="notices" id="recentNotices"></div>
+                    </div>
+                </div>
+
+                <!-- Academic Progress -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h3 class="card-title">Academic Progress</h3>
+                    </div>
+                    <div class="card-body text-center">
+                        <div class="progress-chart" style="max-width: 150px; margin: 0 auto;">
+                            <canvas id="progressChart" width="150" height="150"></canvas>
+                        </div>
+                        <div class="progress-stats mt-2">
+                            <div class="stat">
+                                <strong id="completedCredits">0</strong>
+                                <span>Credits Completed</span>
+                            </div>
+                            <div class="stat">
+                                <strong id="gpa">0.0</strong>
+                                <span>Current GPA</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Enrolled Units Table -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h3 class="card-title">My Units This Semester</h3>
+                <button class="btn btn-sm btn-secondary" onclick="window.switchDashboardSection('units')">View All Units</button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table" id="unitsTable">
+                        <thead>
+                            <tr>
+                                <th>Unit Code</th>
+                                <th>Unit Name</th>
+                                <th>Lecturer</th>
+                                <th>Schedule</th>
+                                <th>Venue</th>
+                                <th>Attendance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="6" class="text-center">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== TIMETABLE SECTION ==================== -->
+    <section id="timetable" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">My Timetable</h2>
+            <div class="section-actions">
+                <select id="timetableView" class="form-control" style="width: auto;" onchange="window.changeTimetableView(this.value)">
+                    <option value="week">Week View</option>
+                    <option value="day">Day View</option>
+                </select>
+                <button class="btn btn-primary" onclick="window.exportTimetable()">
+                    <i class="fas fa-download"></i> Export
+                </button>
+                <button class="btn btn-secondary" onclick="window.printTimetable()">
+                    <i class="fas fa-print"></i> Print
+                </button>
+            </div>
+        </div>
+        <div id="studentTimetableContainer">
+            <div class="card">
+                <div class="card-body text-center p-5">
+                    <div id="timetableContent" class="timetable-content"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== UNITS SECTION ==================== -->
+    <section id="units" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">My Units</h2>
+            <div class="section-actions">
+                <button class="btn btn-primary" onclick="window.downloadUnitList()">
+                    <i class="fas fa-download"></i> Download List
+                </button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div id="unitsContainer" class="units-detailed"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== ATTENDANCE SECTION ==================== -->
+    <section id="attendance" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">My Attendance</h2>
+            <div class="section-actions">
+                <button class="btn btn-primary" onclick="window.downloadAttendanceReport()">
+                    <i class="fas fa-download"></i> Download Report
+                </button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="attendance-container" id="attendanceContainer"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== MATERIALS SECTION ==================== -->
+    <section id="materials" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">Course Materials</h2>
+            <div class="section-actions">
+                <button class="btn btn-primary" onclick="window.downloadMaterials()">
+                    <i class="fas fa-download"></i> Download Materials
+                </button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="materials-container" id="materialsContainer"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== GRADES SECTION ==================== -->
+    <section id="grades" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">Grades & Results</h2>
+            <div class="section-actions">
+                <button class="btn btn-primary" onclick="window.downloadGrades()">
+                    <i class="fas fa-download"></i> Download Grades
+                </button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="grades-container" id="gradesContainer"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== EXAMS SECTION ==================== -->
+    <section id="exams" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">Exams Schedule</h2>
+            <div class="section-actions">
+                <button class="btn btn-primary" onclick="window.downloadExams()">
+                    <i class="fas fa-download"></i> Download Schedule
+                </button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="exams-container" id="examsContainer"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== NOTICES SECTION ==================== -->
+    <section id="notices" class="dashboard-section">
+        <div class="section-header">
+            <h2 class="page-title">Notices & Announcements</h2>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="notices-container" id="noticesContainer"></div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- ==================== MODALS ==================== -->
+<!-- Class Details Modal -->
+<div class="modal" id="classDetailsModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Class Details</h3>
+            <button type="button" class="close-modal" onclick="window.closeModal('classDetailsModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="class-info" id="classDetailsContent"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="window.closeModal('classDetailsModal')">Close</button>
+            <button type="button" class="btn btn-primary" onclick="window.addToCalendar()">Add to Calendar</button>
+        </div>
+    </div>
+    <div class="modal-overlay" onclick="window.closeModal('classDetailsModal')"></div>
+</div>
+
+<!-- Materials Download Modal -->
+<div class="modal" id="downloadMaterialsModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Download Course Materials</h3>
+            <button type="button" class="close-modal" onclick="window.closeModal('downloadMaterialsModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="downloadMaterialsForm">
+                <div class="form-group">
+                    <label for="downloadUnit" class="form-label">Select Unit</label>
+                    <select id="downloadUnit" class="form-control" required>
+                        <option value="">Select Unit</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="materialTypeFilter" class="form-label">Material Type</label>
+                    <select id="materialTypeFilter" class="form-control">
+                        <option value="all">All Types</option>
+                        <option value="slides">Slides</option>
+                        <option value="notes">Notes</option>
+                        <option value="assignment">Assignments</option>
+                        <option value="reading">Reading Materials</option>
+                    </select>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <input type="date" id="dateFrom" class="form-control" placeholder="From">
+                    </div>
+                    <div class="col-md-6">
+                        <input type="date" id="dateTo" class="form-control" placeholder="To">
+                    </div>
+                </div>
+                <div class="form-group mt-2">
+                    <div class="form-check">
+                        <input type="checkbox" id="zipFiles" class="form-check-input" checked>
+                        <label for="zipFiles" class="form-check-label">Compress as ZIP file</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" id="includeDescriptions" class="form-check-input">
+                        <label for="includeDescriptions" class="form-check-label">Include descriptions</label>
+                    </div>
+                </div>
+                <div class="materials-preview" id="materialsPreview"></div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="window.closeModal('downloadMaterialsModal')">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="window.startDownload()">Download Materials</button>
+        </div>
+    </div>
+    <div class="modal-overlay" onclick="window.closeModal('downloadMaterialsModal')"></div>
+</div>
+
+<!-- Attendance Details Modal -->
+<div class="modal" id="attendanceDetailsModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Attendance Details</h3>
+            <button type="button" class="close-modal" onclick="window.closeModal('attendanceDetailsModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="attendance-summary" id="attendanceSummary"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="window.closeModal('attendanceDetailsModal')">Close</button>
+            <button type="button" class="btn btn-primary" onclick="window.downloadAttendanceReport()">Download Report</button>
+        </div>
+    </div>
+    <div class="modal-overlay" onclick="window.closeModal('attendanceDetailsModal')"></div>
+</div>
+
+<!-- ==================== ADDITIONAL STYLES ==================== -->
+<style>
+    .quick-actions .action-btn {
+        width: 100%;
+        text-align: left;
+        margin-bottom: 0.5rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius);
+        background: white;
+        cursor: pointer;
+        transition: var(--transition);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    .quick-actions .action-btn:hover {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+    }
+    .units-detailed {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1rem;
+    }
+    .unit-detailed-card {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 1.5rem;
+        border: 1px solid var(--border-color);
+    }
+    .timetable-content table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .timetable-content th, .timetable-content td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: center;
+    }
+    .timetable-content th {
+        background-color: #f2f2f2;
+    }
+    .class-item, .notice-item {
+        margin-bottom: 0.75rem;
+        padding: 0.5rem;
+        border-bottom: 1px solid #eee;
+        cursor: pointer;
+    }
+    .class-item:hover, .notice-item:hover {
+        background-color: #f8f9fa;
+    }
+    .class-time {
+        font-weight: bold;
+        color: var(--primary);
+    }
+    .badge-success { background: #28a745; color: white; padding: 2px 8px; border-radius: 12px; }
+    .badge-info { background: #17a2b8; color: white; padding: 2px 8px; border-radius: 12px; }
+    .badge-warning { background: #ffc107; color: black; padding: 2px 8px; border-radius: 12px; }
+    .badge-danger { background: #dc3545; color: white; padding: 2px 8px; border-radius: 12px; }
+    .badge-secondary { background: #6c757d; color: white; padding: 2px 8px; border-radius: 12px; }
+    .empty-state { text-align: center; padding: 2rem; color: #6c757d; }
+    .empty-state i { font-size: 3rem; margin-bottom: 1rem; }
+</style>
+
+<!-- ==================== JAVASCRIPT ==================== -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Global chart instance
+    let progressChart = null;
+
+    // Helper: escape HTML
+    function safeEscapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // ==================== SAFE TOAST FALLBACK ====================
+    if (typeof window.showToast !== 'function') {
+        window.showToast = function(message, type) {
+            console.log(`Toast [${type}]: ${message}`);
+            alert(message);
+        };
+    }
+
+    // ==================== AUTH HELPER ====================
+    function getAuthManager() {
+        if (typeof authManager !== 'undefined' && authManager && authManager.authenticatedFetch) {
+            return authManager;
+        }
+        return null;
+    }
+
+    // ==================== REFRESH ====================
+    window.refreshDashboard = function() {
+        location.reload();
+    };
+
+    // ==================== SECTION SWITCHING (safe, no recursion) ====================
+    if (typeof window.switchDashboardSection !== 'function') {
+        window.switchDashboardSection = function(sectionId) {
+            document.querySelectorAll('.dashboard-section').forEach(s => s.classList.remove('active'));
+            const section = document.getElementById(sectionId);
+            if (section) section.classList.add('active');
+
+            if (sectionId !== 'overview') {
+                switch (sectionId) {
+                    case 'timetable': if (typeof window.loadStudentTimetable === 'function') window.loadStudentTimetable(); else console.warn('loadStudentTimetable not defined'); break;
+                    case 'units': if (typeof window.loadDetailedUnits === 'function') window.loadDetailedUnits(); else console.warn('loadDetailedUnits not defined'); break;
+                    case 'attendance': if (typeof window.loadAttendanceData === 'function') window.loadAttendanceData(); else console.warn('loadAttendanceData not defined'); break;
+                    case 'materials': if (typeof window.loadMaterialsData === 'function') window.loadMaterialsData(); else console.warn('loadMaterialsData not defined'); break;
+                    case 'grades': if (typeof window.loadGradesData === 'function') window.loadGradesData(); else console.warn('loadGradesData not defined'); break;
+                    case 'exams': if (typeof window.loadExamsData === 'function') window.loadExamsData(); else console.warn('loadExamsData not defined'); break;
+                    case 'notices': if (typeof window.loadNoticesData === 'function') window.loadNoticesData(); else console.warn('loadNoticesData not defined'); break;
+                }
+            }
+        };
+    }
+
+    // ==================== DASHBOARD OVERVIEW LOADERS ====================
+    async function loadTodaySchedule() {
+        const container = document.getElementById('todaySchedule');
+        if (!container) return;
+        container.innerHTML = '';
+        const today = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+        const dayMap = { monday: 'monday', tuesday: 'tuesday', wednesday: 'wednesday', thursday: 'thursday', friday: 'friday' };
+        const todayKey = dayMap[today] || null;
+        if (!todayKey) {
+            container.innerHTML = '<div class="empty-state">No classes on weekends</div>';
+            return;
+        }
+        const auth = getAuthManager();
+        if (!auth) {
+            container.innerHTML = '<div class="empty-state">Authentication error</div>';
+            return;
+        }
+        try {
+            const response = await auth.authenticatedFetch('/api/timetables/student/');
+            if (!response.ok) throw new Error('Failed to load timetable');
+            const data = await response.json();
+            if (!data.success || !data.timetable) {
+                container.innerHTML = '<div class="empty-state">No timetable available</div>';
+                return;
+            }
+            const slotsByDay = data.timetable.slots_by_day || {};
+            const todaySlots = slotsByDay[todayKey] || [];
+            if (todaySlots.length === 0) {
+                container.innerHTML = '<div class="empty-state">No classes today</div>';
+                return;
+            }
+            let html = '<div class="list-group">';
+            todaySlots.forEach(slot => {
+                html += `<div class="list-group-item" onclick="window.showStudentClassDetails('${slot.slot_id}')">
+                            <div class="d-flex justify-content-between">
+                                <strong>${safeEscapeHtml(slot.unit_code)} – ${safeEscapeHtml(slot.unit_name)}</strong>
+                                <span class="badge bg-primary">${slot.time_slot}</span>
+                            </div>
+                            <div>Venue: ${safeEscapeHtml(slot.venue_name)}</div>
+                            <div>Lecturer: ${safeEscapeHtml(slot.lecturer_name)}</div>
+                         </div>`;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        } catch (error) {
+            console.error(error);
+            container.innerHTML = '<div class="empty-state">Unable to load today\'s schedule</div>';
+        }
+    }
+
+    async function loadUpcomingClasses() {
+        const container = document.getElementById('nextClasses');
+        if (!container) return;
+        container.innerHTML = '';
+        const auth = getAuthManager();
+        if (!auth) {
+            container.innerHTML = '<div class="empty-state">Authentication error</div>';
+            return;
+        }
+        try {
+            const response = await auth.authenticatedFetch('/api/timetables/student/');
+            if (!response.ok) throw new Error('Failed to load timetable');
+            const data = await response.json();
+            if (!data.success || !data.timetable) {
+                container.innerHTML = '<div class="empty-state">No upcoming classes</div>';
+                return;
+            }
+            const slotsByDay = data.timetable.slots_by_day || {};
+            let allSlots = [];
+            for (const [day, daySlots] of Object.entries(slotsByDay)) {
+                daySlots.forEach(slot => {
+                    allSlots.push({ ...slot, day });
+                });
+            }
+            allSlots.sort((a, b) => (a.day + a.time_slot).localeCompare(b.day + b.time_slot));
+            const upcoming = allSlots.slice(0, 5);
+            if (!upcoming.length) {
+                container.innerHTML = '<div class="empty-state">No upcoming classes</div>';
+                return;
+            }
+            let html = '';
+            upcoming.forEach(slot => {
+                html += `<div class="class-item" onclick="window.showStudentClassDetails('${slot.slot_id}')">
+                            <div class="class-time">${slot.day} ${slot.time_slot}</div>
+                            <div class="class-details">
+                                <strong>${safeEscapeHtml(slot.unit_code)}</strong><br>
+                                ${safeEscapeHtml(slot.venue_name)}
+                            </div>
+                         </div>`;
+            });
+            container.innerHTML = html;
+        } catch (error) {
+            console.error(error);
+            container.innerHTML = '<div class="empty-state">Unable to load timetable</div>';
+        }
+    }
+
+    async function loadRecentNotices() {
+        const container = document.getElementById('recentNotices');
+        if (!container) return;
+        container.innerHTML = '';
+        const auth = getAuthManager();
+        if (!auth) {
+            container.innerHTML = '<div class="empty-state">Authentication error</div>';
+            return;
+        }
+        try {
+            const response = await auth.authenticatedFetch('/api/notices/');
+            if (!response.ok) throw new Error('Failed to load notices');
+            const notices = await response.json();
+            if (!notices.length) {
+                container.innerHTML = '<div class="empty-state">No recent notices</div>';
+                return;
+            }
+            let html = '';
+            notices.slice(0, 3).forEach(n => {
+                html += `<div class="notice-item">
+                            <h5>${safeEscapeHtml(n.title)}</h5>
+                            <p>${safeEscapeHtml(n.content)}</p>
+                            <small>${new Date(n.created_at).toLocaleDateString()}</small>
+                         </div>`;
+            });
+            container.innerHTML = html;
+        } catch (error) {
+            console.error(error);
+            container.innerHTML = '<div class="empty-state">Error loading notices</div>';
+        }
+    }
+
+    async function updateStatsAndProgress() {
+        const auth = getAuthManager();
+        if (!auth) return;
+        try {
+            const unitsRes = await auth.authenticatedFetch('/api/student/units/');
+            if (unitsRes.ok) {
+                const units = await unitsRes.json();
+                document.getElementById('totalUnits').textContent = units.length;
+                let totalAttendance = 0;
+                let totalClasses = 0;
+                units.forEach(u => {
+                    if (u.attendance_percentage) totalAttendance += u.attendance_percentage;
+                    totalClasses += 1;
+                });
+                const avgAttendance = totalClasses ? Math.round(totalAttendance / totalClasses) : 0;
+                document.getElementById('attendanceRate').textContent = `${avgAttendance}%`;
+                const totalWeekly = units.reduce((sum, u) => sum + (u.weekly_hours || 0), 0);
+                document.getElementById('weeklyClasses').textContent = totalWeekly;
+            }
+            const examsRes = await auth.authenticatedFetch('/api/student/exams/');
+            if (examsRes.ok) {
+                const exams = await examsRes.json();
+                document.getElementById('upcomingExams').textContent = exams.length;
+            }
+        } catch (e) { console.error('Stats update failed', e); }
+
+        try {
+            const gradesRes = await auth.authenticatedFetch('/api/student/grades/');
+            if (gradesRes.ok) {
+                const grades = await gradesRes.json();
+                let totalPoints = 0, totalCredits = 0;
+                grades.forEach(g => {
+                    totalPoints += (g.total || 0);
+                    totalCredits += (g.credits || 3);
+                });
+                const gpa = totalCredits ? (totalPoints / totalCredits).toFixed(2) : '0.00';
+                document.getElementById('gpa').textContent = gpa;
+                const completedCredits = totalCredits;
+                document.getElementById('completedCredits').textContent = completedCredits;
+                if (progressChart) progressChart.destroy();
+                const ctx = document.getElementById('progressChart').getContext('2d');
+                const requiredCredits = 120;
+                progressChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Completed', 'Remaining'],
+                        datasets: [{
+                            data: [completedCredits, Math.max(0, requiredCredits - completedCredits)],
+                            backgroundColor: ['#28a745', '#6c757d']
+                        }]
+                    },
+                    options: { cutout: '70%', plugins: { legend: { display: false } } }
+                });
+            }
+        } catch (e) { console.error('Progress update failed', e); }
+    }
+
+    async function loadEnrolledUnitsTable() {
+        const tbody = document.querySelector('#unitsTable tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center">Loading...</td></tr>';
+        const auth = getAuthManager();
+        if (!auth) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger">Authentication error</td></tr>';
+            return;
+        }
+        try {
+            const response = await auth.authenticatedFetch('/api/student/units/');
+            if (!response.ok) throw new Error('Failed to load units');
+            const units = await response.json();
+            if (!units.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">No units enrolled</td></tr>';
+                return;
+            }
+            let html = '';
+            units.forEach(u => {
+                let attendanceClass = 'badge-secondary';
+                const perc = u.attendance_percentage || 0;
+                if (perc >= 85) attendanceClass = 'badge-success';
+                else if (perc >= 70) attendanceClass = 'badge-info';
+                else if (perc >= 50) attendanceClass = 'badge-warning';
+                else attendanceClass = 'badge-danger';
+                const lecturer = u.lecturer_name || u.lecturer || '—';
+                const schedule = u.schedule_summary || u.schedule || '—';
+                const venue = u.venue_name || u.venue || '—';
+                html += `
+                    <tr>
+                        <td>${safeEscapeHtml(u.code)}</td>
+                        <td>${safeEscapeHtml(u.name)}</td>
+                        <td>${safeEscapeHtml(lecturer)}</td>
+                        <td>${safeEscapeHtml(schedule)}</td>
+                        <td>${safeEscapeHtml(venue)}</td>
+                        <td><span class="${attendanceClass}">${perc}%</span></td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        } catch (error) {
+            console.error(error);
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger">Failed to load units</td></tr>';
+        }
+    }
+
+    // ==================== CLASS DETAILS (delegates to student.js if available) ====================
+    if (typeof window.showStudentClassDetails !== 'function') {
+        window.showStudentClassDetails = async function(slotId) {
+            const auth = getAuthManager();
+            if (!auth) {
+                window.showToast('Authentication error', 'danger');
+                return;
+            }
+            try {
+                const response = await auth.authenticatedFetch(`/api/timetable-slots/${slotId}/`);
+                if (!response.ok) throw new Error('Failed to fetch class details');
+                const slot = await response.json();
+                const modalEl = document.getElementById('classDetailsModal');
+                if (modalEl) {
+                    const titleEl = modalEl.querySelector('.modal-title');
+                    const bodyEl = document.getElementById('classDetailsContent');
+                    if (titleEl) titleEl.textContent = `${slot.unit_code} – ${slot.unit_name}`;
+                    if (bodyEl) {
+                        bodyEl.innerHTML = `
+                            <p><strong>Lecturer:</strong> ${safeEscapeHtml(slot.lecturer_name)}</p>
+                            <p><strong>Time:</strong> ${slot.day} ${slot.time_slot}</p>
+                            <p><strong>Venue:</strong> ${safeEscapeHtml(slot.venue_name)}</p>
+                            <p><strong>Topic:</strong> ${safeEscapeHtml(slot.topic || 'To be announced')}</p>
+                        `;
+                    }
+                    modalEl.style.display = 'block';
+                    document.body.style.overflow = 'hidden';
+                } else {
+                    window.showToast(`${slot.unit_code}: ${slot.unit_name}\nLecturer: ${slot.lecturer_name}\nTime: ${slot.day} ${slot.time_slot}\nVenue: ${slot.venue_name}`, 'info');
+                }
+            } catch (error) {
+                console.error(error);
+                window.showToast('Could not load class details', 'danger');
+            }
+        };
+    }
+
+    window.addToCalendar = function() {
+        if (typeof window.addToCalendarFromSlot === 'function') {
+            window.addToCalendarFromSlot();
+        } else {
+            window.showToast('Calendar export will be available in the timetable view', 'info');
+        }
+    };
+
+    // ==================== QUICK ACTION FUNCTIONS ====================
+    window.viewTimetable = function() { window.switchDashboardSection('timetable'); };
+    window.viewMaterials = function() { window.switchDashboardSection('materials'); };
+    window.checkAttendance = function() { window.switchDashboardSection('attendance'); };
+    window.viewGrades = function() { window.switchDashboardSection('grades'); };
+    window.viewExams = function() { window.switchDashboardSection('exams'); };
+
+    // ==================== EXPORT / DOWNLOAD FUNCTIONS ====================
+    function downloadCSV(filename, rows) {
+        const csv = rows.map(r => r.join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    window.downloadTimetable = async function() {
+        const auth = getAuthManager();
+        if (!auth) { window.showToast('Authentication error', 'danger'); return; }
+        try {
+            const response = await auth.authenticatedFetch('/api/timetables/student/');
+            if (!response.ok) throw new Error('Failed to fetch timetable');
+            const data = await response.json();
+            if (data.success && data.timetable && data.timetable.id) {
+                const timetableId = data.timetable.id;
+                const pdfResponse = await auth.authenticatedFetch(`/api/timetables/${timetableId}/download/pdf/`);
+                if (!pdfResponse.ok) throw new Error('Failed to download PDF');
+                const blob = await pdfResponse.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `timetable_${timetableId}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                window.showToast('Timetable downloaded', 'success');
+            } else {
+                window.showToast('No published timetable available', 'warning');
+            }
+        } catch (error) {
+            console.error('Download error:', error);
+            window.showToast('Failed to download timetable', 'danger');
+        }
+    };
+
+    window.exportTimetable = function() { window.showToast('Export feature coming soon', 'info'); };
+    window.printTimetable = function() { window.print(); };
+    window.downloadUnitList = function() {
+        const auth = getAuthManager();
+        if (!auth) { window.showToast('Authentication error', 'danger'); return; }
+        auth.authenticatedFetch('/api/student/units/')
+            .then(res => res.json())
+            .then(units => {
+                const rows = [['Code', 'Name', 'Lecturer', 'Schedule', 'Venue', 'Attendance']];
+                units.forEach(u => {
+                    rows.push([u.code, u.name, u.lecturer_name || '', u.schedule_summary || '', u.venue_name || '', u.attendance_percentage || '']);
+                });
+                downloadCSV('units.csv', rows);
+                window.showToast('Unit list downloaded', 'success');
+            })
+            .catch(err => { console.error(err); window.showToast('Failed to download units', 'danger'); });
+    };
+    window.downloadAttendanceReport = function() {
+        const auth = getAuthManager();
+        if (!auth) { window.showToast('Authentication error', 'danger'); return; }
+        auth.authenticatedFetch('/api/student/attendance/')
+            .then(res => res.json())
+            .then(records => {
+                const rows = [['Unit Code', 'Date', 'Status', 'Remark']];
+                records.forEach(r => {
+                    rows.push([r.unit_code, r.date, r.status, r.remark || '']);
+                });
+                downloadCSV('attendance.csv', rows);
+                window.showToast('Attendance report downloaded', 'success');
+            })
+            .catch(err => { console.error(err); window.showToast('Failed to download attendance', 'danger'); });
+    };
+    window.downloadGrades = function() {
+        const auth = getAuthManager();
+        if (!auth) { window.showToast('Authentication error', 'danger'); return; }
+        auth.authenticatedFetch('/api/student/grades/')
+            .then(res => res.json())
+            .then(grades => {
+                const rows = [['Unit Code', 'CAT1', 'CAT2', 'Exam', 'Total', 'Grade']];
+                grades.forEach(g => {
+                    rows.push([g.unit_code, g.cat1 || '', g.cat2 || '', g.exam || '', g.total || '', g.grade || '']);
+                });
+                downloadCSV('grades.csv', rows);
+                window.showToast('Grades downloaded', 'success');
+            })
+            .catch(err => { console.error(err); window.showToast('Failed to download grades', 'danger'); });
+    };
+    window.downloadExams = function() {
+        const auth = getAuthManager();
+        if (!auth) { window.showToast('Authentication error', 'danger'); return; }
+        auth.authenticatedFetch('/api/student/exams/')
+            .then(res => res.json())
+            .then(exams => {
+                const rows = [['Unit Code', 'Date', 'Time', 'Venue']];
+                exams.forEach(e => {
+                    rows.push([e.unit_code, e.date, e.time, e.venue]);
+                });
+                downloadCSV('exams.csv', rows);
+                window.showToast('Exams schedule downloaded', 'success');
+            })
+            .catch(err => { console.error(err); window.showToast('Failed to download exams', 'danger'); });
+    };
+    window.downloadMaterials = function() {
+        const modal = document.getElementById('downloadMaterialsModal');
+        if (modal) {
+            const select = document.getElementById('downloadUnit');
+            if (select) {
+                select.innerHTML = '<option value="">Loading units...</option>';
+                const auth = getAuthManager();
+                if (!auth) { select.innerHTML = '<option value="">Error loading units</option>'; return; }
+                auth.authenticatedFetch('/api/student/units/')
+                    .then(res => res.json())
+                    .then(units => {
+                        select.innerHTML = '<option value="">Select Unit</option>';
+                        units.forEach(u => {
+                            select.innerHTML += `<option value="${u.code}">${u.code} – ${u.name}</option>`;
+                        });
+                    })
+                    .catch(() => { select.innerHTML = '<option value="">Error loading units</option>'; });
+            }
+            modal.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        } else {
+            window.showToast('Download materials feature coming soon', 'info');
+        }
+    };
+    window.startDownload = function() {
+        const unit = document.getElementById('downloadUnit').value;
+        if (!unit) { window.showToast('Please select a unit', 'warning'); return; }
+        window.showToast(`Downloading materials for ${unit}... (demo)`, 'info');
+        window.closeModal('downloadMaterialsModal');
+    };
+
+    window.changeTimetableView = function(view) {
+        console.log('View changed to', view);
+        if (typeof window.loadStudentTimetable === 'function') {
+            window.loadStudentTimetable();
+        } else {
+            if (document.getElementById('timetableContent')) {
+                loadTimetableDataFallback();
+            }
+        }
+    };
+
+    async function loadTimetableDataFallback() {
+        const container = document.getElementById('timetableContent');
+        if (!container) return;
+        container.innerHTML = '';
+        const auth = getAuthManager();
+        if (!auth) { container.innerHTML = '<div class="empty-state">Authentication error</div>'; return; }
+        try {
+            const response = await auth.authenticatedFetch('/api/timetables/student/');
+            if (!response.ok) throw new Error('Failed to load timetable');
+            const data = await response.json();
+            if (!data.success || !data.timetable) {
+                container.innerHTML = '<div class="empty-state">No timetable available</div>';
+                return;
+            }
+            const slotsByDay = data.timetable.slots_by_day || {};
+            const slots = [];
+            for (const [day, daySlots] of Object.entries(slotsByDay)) {
+                daySlots.forEach(slot => {
+                    slots.push({
+                        slot_id: slot.slot_id,
+                        unit_code: slot.unit_code,
+                        unit_name: slot.unit_name,
+                        day: day,
+                        time_slot: slot.time_slot,
+                        venue_name: slot.venue_name,
+                        lecturer_name: slot.lecturer_name,
+                        topic: slot.topic
+                    });
+                });
+            }
+            const view = document.getElementById('timetableView')?.value || 'week';
+            if (slots.length === 0) {
+                container.innerHTML = '<div class="empty-state">No classes scheduled</div>';
+                return;
+            }
+            if (view === 'week') {
+                const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+                const dayLabels = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+                const timeSlots = [...new Set(slots.map(s => s.time_slot))].sort((a,b) => {
+                    const startA = parseInt(a.split('-')[0].split(':')[0]);
+                    const startB = parseInt(b.split('-')[0].split(':')[0]);
+                    return startA - startB;
+                });
+                let html = '<div class="table-responsive"><table class="table table-bordered"><thead><tr><th>Time</th>';
+                dayLabels.forEach(day => html += `<th>${day}</th>`);
+                html += '<tr></thead><tbody>';
+                for (const timeSlot of timeSlots) {
+                    html += `<tr><td class="time-slot">${timeSlot}</td>`;
+                    for (const day of days) {
+                        const slot = slots.find(s => s.day === day && s.time_slot === timeSlot);
+                        if (slot) {
+                            html += `<td class="has-class" onclick="window.showStudentClassDetails('${slot.slot_id}')">
+                                        <div><strong>${safeEscapeHtml(slot.unit_code)}</strong></div>
+                                        <div class="small">${safeEscapeHtml(slot.venue_name)}</div>
+                                        ${slot.topic ? `<div class="small text-muted">${safeEscapeHtml(slot.topic)}</div>` : ''}
+                                    </td>`;
+                        } else {
+                            html += '<td class="empty-slot">—</td>';
+                        }
+                    }
+                    html += '</tr>';
+                }
+                html += '</tbody></table></div>';
+                container.innerHTML = html;
+            } else {
+                let html = '<div class="list-group">';
+                slots.forEach(slot => {
+                    html += `<div class="list-group-item" onclick="window.showStudentClassDetails('${slot.slot_id}')">
+                                <strong>${slot.day} ${slot.time_slot}</strong><br>
+                                ${slot.unit_code} – ${slot.unit_name}<br>
+                                Venue: ${slot.venue_name}<br>
+                                Lecturer: ${slot.lecturer_name}
+                             </div>`;
+                });
+                html += '</div>';
+                container.innerHTML = html;
+            }
+        } catch (error) {
+            console.error(error);
+            container.innerHTML = '<div class="alert alert-danger">Failed to load timetable</div>';
+        }
+    }
+
+    // ==================== MODAL CLOSING ====================
+    if (typeof window.closeModal !== 'function') {
+        window.closeModal = function(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+        };
+    }
+
+    // ==================== INITIALIZATION ====================
+    document.addEventListener('DOMContentLoaded', function() {
+        const today = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        document.getElementById('currentDate').textContent = today;
+
+        loadTodaySchedule();
+        loadUpcomingClasses();
+        loadRecentNotices();
+        loadEnrolledUnitsTable();
+        updateStatsAndProgress();
+    });
+</script>
+{% endblock %}

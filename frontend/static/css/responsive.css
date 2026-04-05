@@ -1,0 +1,262 @@
+/* ========== LARGE DESKTOP (1200px and up) ========== */
+@media (min-width: 1200px) {
+    .container {
+        max-width: 1140px;
+    }
+}
+
+/* ========== DESKTOP / LAPTOP (992px to 1199px) ========== */
+@media (max-width: 1199px) {
+    .container {
+        max-width: 960px;
+    }
+    
+    /* Adjust padding for main content */
+    .page-content {
+        padding: 20px;
+    }
+}
+
+/* ========== TABLET (768px to 991px) ========== */
+@media (max-width: 991px) {
+    .container {
+        max-width: 720px;
+    }
+
+    /* Sidebar overlay for mobile */
+    .sidebar {
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+        position: fixed !important;
+        z-index: 1050 !important;
+    }
+    .sidebar.mobile-show {
+        transform: translateX(0);
+    }
+
+    /* Overlay background when sidebar is open */
+    .sidebar-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1040;
+    }
+    .sidebar-overlay.active {
+        display: block;
+    }
+
+    /* Show menu toggle button (already in base) */
+    .menu-toggle {
+        display: block !important;
+    }
+
+    /* Adjust stats grid */
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+
+    /* Card padding */
+    .card-body {
+        padding: 1.25rem;
+    }
+
+    /* Tables – allow horizontal scroll */
+    .table-responsive {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+/* ========== MOBILE LANDSCAPE / SMALL TABLET (576px to 767px) ========== */
+@media (max-width: 767px) {
+    .container {
+        max-width: 540px;
+    }
+
+    /* Top bar adjustments */
+    .top-bar {
+        padding: 10px 16px;
+    }
+    .breadcrumb h1 {
+        font-size: 1.2rem;
+    }
+    .breadcrumb-list {
+        font-size: 0.75rem;
+    }
+
+    /* Stats grid – single column */
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    /* Quick actions – two columns */
+    .quick-actions {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.75rem;
+    }
+
+    /* Cards */
+    .card-header {
+        padding: 1rem;
+    }
+    .card-body {
+        padding: 1rem;
+    }
+
+    /* Tables */
+    .table {
+        font-size: 0.85rem;
+    }
+
+    /* Modals */
+    .modal-dialog {
+        margin: 0.5rem;
+    }
+    .modal-content {
+        padding: 1rem;
+    }
+
+    /* Footer */
+    .footer-content {
+        flex-direction: column;
+        gap: 0.5rem;
+        text-align: center;
+    }
+}
+
+/* ========== SMALL MOBILE (up to 575px) ========== */
+@media (max-width: 575px) {
+    .page-title {
+        font-size: 1.5rem;
+    }
+
+    .quick-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .btn-group {
+        flex-direction: column;
+        width: 100%;
+    }
+    .btn-group .btn {
+        width: 100%;
+        margin-bottom: 0.5rem;
+    }
+
+    /* Form inline (if used) */
+    .form-inline {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .form-inline .form-control {
+        width: 100%;
+    }
+
+    /* Modal footer buttons stack */
+    .modal-footer {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .modal-footer .btn {
+        width: 100%;
+    }
+
+    /* Timetable adjustments (if used) */
+    .timetable-week {
+        grid-template-columns: 60px repeat(5, 1fr);
+        font-size: 0.7rem;
+    }
+    .timetable-cell {
+        min-height: 60px;
+    }
+}
+
+/* ========== PRINT STYLES ========== */
+@media print {
+    /* Hide navigation, sidebar, top bar, footer, buttons */
+    .sidebar,
+    .top-bar,
+    .main-footer,
+    .btn,
+    .action-btn,
+    .no-print {
+        display: none !important;
+    }
+
+    /* Show main content full width */
+    .main-content {
+        margin-left: 0 !important;
+        padding: 0 !important;
+        background: white !important;
+    }
+
+    /* Remove shadows and borders */
+    .card {
+        box-shadow: none !important;
+        border: 1px solid #000 !important;
+        page-break-inside: avoid;
+    }
+
+    /* Ensure tables print with borders */
+    .table {
+        border-collapse: collapse !important;
+        width: 100% !important;
+    }
+    .table th,
+    .table td {
+        border: 1px solid #000 !important;
+        padding: 0.5rem !important;
+    }
+    .table th {
+        background-color: #f0f0f0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    /* Links – show as plain text */
+    a {
+        color: #000 !important;
+        text-decoration: none !important;
+    }
+
+    /* Avoid page breaks inside cards/tables */
+    .card,
+    .timetable-view {
+        page-break-inside: avoid;
+    }
+}
+
+/* ========== HIGH CONTRAST MODE ========== */
+@media (prefers-contrast: high) {
+    :root {
+        --primary: #0040a0;
+        --border-color: #000000;
+    }
+    .card,
+    .sidebar,
+    .top-bar {
+        border: 2px solid var(--border-color);
+    }
+    .btn {
+        border: 2px solid currentColor;
+    }
+}
+
+/* ========== REDUCED MOTION ========== */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+    .spinner {
+        display: none;
+    }
+}

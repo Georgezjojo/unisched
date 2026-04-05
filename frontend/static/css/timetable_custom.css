@@ -1,0 +1,352 @@
+/* ========== TIMETABLE CUSTOM STYLES ========== */
+
+/* ----- Base fallback variables (in case base.css is missing) ----- */
+:root {
+    --primary: #4361ee;
+    --secondary: #7209b7;
+    --success: #06d6a0;
+    --warning: #ffb703;
+    --danger: #e63946;
+    --dark: #1e1e2f;
+    --light: #f8f9fa;
+    --gray: #6c757d;
+    --border-color: #dee2e6;
+    --border-radius: 12px;
+    --box-shadow: 0 8px 30px rgba(0,0,0,0.05);
+    --transition: all 0.3s ease;
+}
+
+/* ----- Generation Wizard (multi‑step form) ----- */
+.timetable-generation {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.timetable-generation .steps-indicator {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 3rem;
+    position: relative;
+}
+
+.timetable-generation .steps-indicator::before {
+    content: '';
+    position: absolute;
+    top: 20px;
+    left: 50px;
+    right: 50px;
+    height: 2px;
+    background-color: var(--border-color);
+    z-index: 1;
+}
+
+.timetable-generation .step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    z-index: 2;
+    flex: 1;
+}
+
+.timetable-generation .step-number {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: white;
+    border: 2px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    transition: var(--transition);
+    color: var(--gray);
+}
+
+.timetable-generation .step.active .step-number {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+}
+
+.timetable-generation .step.completed .step-number {
+    background: var(--success);
+    color: white;
+    border-color: var(--success);
+}
+
+.timetable-generation .step-label {
+    font-size: 0.85rem;
+    color: var(--gray);
+    text-align: center;
+}
+
+.timetable-generation .step.active .step-label {
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.timetable-generation .step.completed .step-label {
+    color: var(--success);
+}
+
+.timetable-generation .generation-step {
+    display: none;
+    animation: fadeIn 0.5s ease;
+}
+
+.timetable-generation .generation-step.active {
+    display: block;
+}
+
+.timetable-generation .generation-progress {
+    margin-top: 2rem;
+}
+
+.timetable-generation .progress {
+    height: 8px;
+    background: #e9ecef;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 0.5rem;
+}
+
+.timetable-generation .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    transition: width 0.3s ease;
+}
+
+.timetable-generation .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: var(--gray);
+}
+
+.timetable-generation .preview-info {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin-top: 1rem;
+    background: #f8f9fa;
+    padding: 1rem;
+    border-radius: var(--border-radius);
+}
+
+.timetable-generation .info-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+}
+
+.timetable-generation .info-item span:first-child {
+    color: var(--gray);
+}
+
+.timetable-generation .info-item strong {
+    color: var(--dark);
+}
+
+.timetable-generation .progress-details {
+    max-height: 200px;
+    overflow-y: auto;
+    background: #f8f9fa;
+    padding: 1rem;
+    border-radius: var(--border-radius);
+    margin-top: 1rem;
+}
+
+.timetable-generation .progress-event {
+    display: flex;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 0.85rem;
+}
+
+.timetable-generation .progress-event:last-child {
+    border-bottom: none;
+}
+
+.timetable-generation .event-time {
+    color: var(--primary);
+    font-weight: 500;
+    min-width: 70px;
+}
+
+.timetable-generation .event-message {
+    color: var(--dark);
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ----- Main Timetable Views (week/day/list) ----- */
+.timetable-view {
+    background: white;
+    border-radius: var(--border-radius);
+    padding: 1.5rem;
+    box-shadow: var(--box-shadow);
+}
+
+/* Week view */
+.timetable-week {
+    display: grid;
+    grid-template-columns: 100px repeat(5, 1fr);
+    gap: 1px;
+    background: #f0f0f0;
+    border: 1px solid #f0f0f0;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+}
+
+.timetable-header {
+    background: var(--primary);
+    color: white;
+    padding: 1rem;
+    text-align: center;
+    font-weight: 600;
+}
+
+.timetable-time {
+    background: #f8f9fa;
+    padding: 1rem;
+    text-align: center;
+    font-weight: 500;
+    border-right: 1px solid #f0f0f0;
+}
+
+.timetable-cell {
+    background: white;
+    padding: 0.5rem;
+    min-height: 80px;
+    transition: var(--transition);
+}
+
+.timetable-cell:hover {
+    background: #f8f9fa;
+}
+
+.timetable-cell.has-class {
+    background: rgba(67, 97, 238, 0.05);
+    border-left: 4px solid var(--primary);
+}
+
+.class-block {
+    font-size: 0.85rem;
+    padding: 0.5rem;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.class-block:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.class-code {
+    font-weight: 600;
+    color: var(--primary);
+}
+
+.class-venue {
+    font-size: 0.75rem;
+    color: var(--gray);
+}
+
+/* Day view */
+.timetable-day {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.day-slot {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 1rem;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: var(--border-radius);
+    align-items: center;
+}
+
+.slot-time {
+    font-weight: 600;
+    color: var(--primary);
+}
+
+/* List view */
+.timetable-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.list-item {
+    display: grid;
+    grid-template-columns: 100px 120px 1fr 100px;
+    gap: 1rem;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: var(--border-radius);
+    align-items: center;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.list-item:hover {
+    background: #e9ecef;
+    transform: translateX(5px);
+}
+
+.list-day {
+    font-weight: 600;
+    color: var(--primary);
+}
+
+.list-time {
+    color: var(--dark);
+}
+
+.list-course {
+    font-weight: 500;
+}
+
+.list-venue {
+    color: var(--gray);
+    font-size: 0.85rem;
+}
+
+/* Empty state */
+.empty-timetable {
+    text-align: center;
+    padding: 3rem;
+    color: var(--gray);
+}
+
+.empty-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .timetable-week {
+        grid-template-columns: 80px repeat(5, 1fr);
+        font-size: 0.75rem;
+    }
+    .list-item {
+        grid-template-columns: 1fr;
+        gap: 0.25rem;
+    }
+    .day-slot {
+        grid-template-columns: 1fr;
+    }
+}
