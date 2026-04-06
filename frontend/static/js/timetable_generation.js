@@ -337,6 +337,7 @@ class TimetableGenerator {
         const scopeId = document.getElementById('scopeValue')?.value || null;
 
         const payload = {
+            scope_type: scope,
             academic_year: parseInt(document.getElementById('academicYear')?.value),
             semester: parseInt(document.getElementById('semester')?.value),
             start_date: document.getElementById('startDate')?.value,
@@ -373,12 +374,19 @@ class TimetableGenerator {
             }
         };
 
-        if (scope === 'school' && scopeId) {
-            payload.school_id = parseInt(scopeId);
-        } else if (scope === 'department' && scopeId) {
-            payload.department_id = parseInt(scopeId);
-        } else if (scope === 'course' && scopeId) {
-            payload.course_id = parseInt(scopeId);
+        if (scope && scopeId) {
+            // Set scope_id as required by backend
+            payload.scope_id = parseInt(scopeId);
+            // Also set the specific ID for backward compatibility (optional)
+            if (scope === 'school') {
+                payload.school_id = parseInt(scopeId);
+            } else if (scope === 'department') {
+                payload.department_id = parseInt(scopeId);
+            } else if (scope === 'course') {
+                payload.course_id = parseInt(scopeId);
+            }
+        } else if (scope === 'university') {
+            payload.scope_id = null;
         }
 
         return payload;
@@ -401,7 +409,16 @@ class TimetableGenerator {
             });
             const result = await response.json();
 
-            if (!response.ok || !result.success) {
+            if (!response.ok) {
+                // Extract detailed error message
+                let errorMsg = result.message || result.error || 'Generation failed';
+                if (result.errors) {
+                    errorMsg = JSON.stringify(result.errors);
+                }
+                throw new Error(errorMsg);
+            }
+
+            if (!result.success) {
                 throw new Error(result.message || 'Generation failed');
             }
 
@@ -414,7 +431,7 @@ class TimetableGenerator {
             this.startPolling();
 
         } catch (error) {
-            console.error(error);
+            console.error('Generation error:', error);
             showToast(error.message || 'Failed to start generation', 'danger');
             startBtn.disabled = false;
             startBtn.innerHTML = '<i class="fas fa-bolt me-2"></i>Start Generation';
@@ -606,12 +623,13 @@ class TimetableGenerator {
                             <tr>
                                 <th>Time</th>
                                 ${daysOrder.map(day => `<th>${dayDisplay[day]}</th>`).join('')}
-                            </thead>
+                            </tr>
+                        </thead>
                         <tbody>
             `;
 
             for (const timeSlot of timeSlots) {
-                html += `<td><td class="time-slot-label">${escapeHtml(timeSlot)}</td>`;
+                html += `<tr><td class="time-slot-label">${escapeHtml(timeSlot)}</td>`;
                 for (const day of daysOrder) {
                     const slot = grid[day][timeSlot];
                     if (slot) {
@@ -829,6 +847,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.querySelector('.generate-timetable-wrapper')) {
         timetableGenerator = new TimetableGenerator();
         timetableGenerator.init();
+        // Expose the instance globally for inline handlers
+        window.timetableGenerator = timetableGenerator;
     }
 });
 

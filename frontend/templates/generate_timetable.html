@@ -49,7 +49,7 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label for="generationScope" class="form-label">Generation Scope</label>
-                            <select id="generationScope" class="form-select" required onchange="timetableGenerator.handleScopeChange(this.value)">
+                            <select id="generationScope" class="form-select" required onchange="window.timetableGenerator?.handleScopeChange(this.value)">
                                 <option value="">Select Scope</option>
                                 <option value="school">Specific School</option>
                                 <option value="department">Specific Department</option>
@@ -93,7 +93,7 @@
 
                     <div class="mt-3">
                         <label for="algorithm" class="form-label">AI Algorithm</label>
-                        <select id="algorithm" class="form-select" required onchange="timetableGenerator.updateAlgorithmParameters(this.value)">
+                        <select id="algorithm" class="form-select" required onchange="window.timetableGenerator?.updateAlgorithmParameters(this.value)">
                             <option value="">Select Algorithm</option>
                             <option value="genetic">Genetic Algorithm</option>
                             <option value="constraint">Constraint Satisfaction</option>
@@ -114,7 +114,7 @@
                         </label>
                     </div>
                     <div class="mt-2 form-check">
-                        <input type="checkbox" id="generateFromScratch" class="form-check-input" onchange="timetableGenerator.toggleExistingTimetable(this.checked)">
+                        <input type="checkbox" id="generateFromScratch" class="form-check-input" onchange="window.timetableGenerator?.toggleExistingTimetable(this.checked)">
                         <label for="generateFromScratch" class="form-check-label">
                             Generate completely new timetable (ignore existing)
                         </label>
@@ -505,4 +505,27 @@
 </style>
 
 <script src="{% static 'js/timetable_generation.js' %}"></script>
+<script>
+    // After the JS loads, expose the instance globally so inline handlers can use it
+    document.addEventListener('DOMContentLoaded', function() {
+        // The timetableGenerator instance is created inside timetable_generation.js
+        // We need to capture it. The JS sets window.timetableGenerator? No, it doesn't.
+        // So we'll manually assign it if available, or wait for the variable.
+        // Since the JS creates 'let timetableGenerator' and then assigns inside DOMContentLoaded,
+        // we can access it after that event. We'll use a short timeout to ensure it's set.
+        setTimeout(function() {
+            if (typeof timetableGenerator !== 'undefined') {
+                window.timetableGenerator = timetableGenerator;
+            } else {
+                // If not, try to get it from the global scope after the JS runs
+                // The JS defines 'let timetableGenerator' at the top of the file (in the IIFE? Actually the provided JS uses a class and then sets 'let timetableGenerator = null' and then inside DOMContentLoaded assigns.
+                // That variable is in the global scope because it's not inside a function. So it should be accessible.
+                // We'll just assign it.
+                if (typeof timetableGenerator !== 'undefined') {
+                    window.timetableGenerator = timetableGenerator;
+                }
+            }
+        }, 100);
+    });
+</script>
 {% endblock %}

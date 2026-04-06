@@ -85,6 +85,10 @@
         border-radius: 4px;
         cursor: pointer;
     }
+    .export-buttons button:disabled {
+        background: #6c757d;
+        cursor: not-allowed;
+    }
     .timetable-table {
         width: 100%;
         border-collapse: collapse;
@@ -420,6 +424,42 @@
             document.getElementById('timetableContent').innerHTML = html;
         }
 
+        // Generic download function for authenticated exports
+        async function downloadExport(format) {
+            if (!selectedDepartmentId) return;
+            const exportBtn = format === 'pdf' ? document.getElementById('exportPdf') : document.getElementById('exportExcel');
+            const originalText = exportBtn.innerText;
+            exportBtn.disabled = true;
+            exportBtn.innerText = 'Downloading...';
+            try {
+                const response = await authFetch(`/api/timetables/department/${selectedDepartmentId}/export/${format}/?week=${currentWeek}`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                    }
+                });
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`Export failed: ${errorText}`);
+                }
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `department_timetable_week${currentWeek}.${format}`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+            } catch (error) {
+                console.error(`Export ${format} error:`, error);
+                alert(`Failed to export ${format.toUpperCase()}: ${error.message}`);
+            } finally {
+                exportBtn.disabled = false;
+                exportBtn.innerText = originalText;
+            }
+        }
+
         function escapeHtml(text) {
             if (!text) return '';
             const div = document.createElement('div');
@@ -430,9 +470,14 @@
         function updateWeekDisplay() {
             document.getElementById('weekDisplay').innerText = `Week ${currentWeek}`;
             fetchTimetable(currentWeek);
+            // Update button disabled states
+            const prevBtn = document.getElementById('prevWeek');
+            const nextBtn = document.getElementById('nextWeek');
+            prevBtn.disabled = (currentWeek <= 1);
+            nextBtn.disabled = (currentWeek >= totalWeeks);
         }
 
-        // Event listeners – elements exist when this script runs
+        // Event listeners
         document.getElementById('prevWeek').addEventListener('click', () => {
             if (currentWeek > 1) {
                 currentWeek--;
@@ -447,18 +492,8 @@
             }
         });
 
-        document.getElementById('exportPdf').addEventListener('click', () => {
-            if (selectedDepartmentId) {
-                window.location.href = `/api/timetables/department/${selectedDepartmentId}/export/pdf/?week=${currentWeek}`;
-            }
-        });
-
-        document.getElementById('exportExcel').addEventListener('click', () => {
-            if (selectedDepartmentId) {
-                window.location.href = `/api/timetables/department/${selectedDepartmentId}/export/excel/?week=${currentWeek}`;
-            }
-        });
-
+        document.getElementById('exportPdf').addEventListener('click', () => downloadExport('pdf'));
+        document.getElementById('exportExcel').addEventListener('click', () => downloadExport('excel'));
         document.getElementById('backToDepartments').addEventListener('click', backToDepartments);
 
         // Initial load

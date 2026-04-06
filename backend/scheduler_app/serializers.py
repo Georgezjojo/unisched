@@ -51,7 +51,6 @@ class CustomUserSerializer(serializers.ModelSerializer):
 
 
 class SchoolSerializer(serializers.ModelSerializer):
-    # Remove dean_name, add nested dean
     dean = CustomUserSerializer(read_only=True)
 
     class Meta:
@@ -61,7 +60,6 @@ class SchoolSerializer(serializers.ModelSerializer):
 
 class DepartmentSerializer(serializers.ModelSerializer):
     school_name = serializers.CharField(source='school.name', read_only=True)
-    # Remove hod_name, add nested hod
     hod = CustomUserSerializer(read_only=True)
 
     class Meta:
@@ -86,7 +84,6 @@ class UnitSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-# ---------- NEW: Serializer for LecturerDepartment (intermediate model) ----------
 class LecturerDepartmentSerializer(serializers.ModelSerializer):
     department_name = serializers.CharField(source='department.name', read_only=True)
     department_code = serializers.CharField(source='department.code', read_only=True)
@@ -265,7 +262,7 @@ class TimetableSlotSerializer(serializers.ModelSerializer):
 class SchoolEventSerializer(serializers.ModelSerializer):
     school_name = serializers.CharField(source='school.name', read_only=True)
     venue_name = serializers.CharField(source='venue.name', read_only=True)
-    department_name = serializers.CharField(source='department.name', read_only=True, default=None)  # added
+    department_name = serializers.CharField(source='department.name', read_only=True, default=None)
     organizer_name = serializers.SerializerMethodField()
     event_type_display = serializers.CharField(source='get_event_type_display', read_only=True)
     status_display = serializers.CharField(source='get_status_display', read_only=True)
@@ -418,7 +415,7 @@ class NoticeSerializer(serializers.ModelSerializer):
         return obj.created_by.get_full_name() if obj.created_by else None
 
 
-# ==================== EXISTING SERIALIZERS ====================
+# ==================== AUTH & GENERATION SERIALIZERS ====================
 
 class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
@@ -493,45 +490,39 @@ class TimetableGenerationSerializer(serializers.Serializer):
     algorithm_params = serializers.DictField(required=False, default=dict)
 
     def validate(self, attrs):
-        # Determine which set of fields is provided
-        has_new = 'scope_type' in attrs
-        has_legacy = any(attrs.get(f) for f in ['school_id', 'department_id', 'course_id'])
+        # Normalise: if legacy fields exist, convert to new style
+        has_scope_type = 'scope_type' in attrs and attrs['scope_type'] is not None
+        has_scope_id = 'scope_id' in attrs and attrs['scope_id'] is not None
 
-        if not has_new and not has_legacy:
-            raise serializers.ValidationError(
-                "Either 'scope_type' + 'scope_id' or one of 'school_id', 'department_id', 'course_id' must be provided."
-            )
-
-        if has_new and has_legacy:
-            # If both are provided, reject (to avoid ambiguity)
-            raise serializers.ValidationError(
-                "Cannot provide both 'scope_type'/'scope_id' and legacy scope fields. Use only one method."
-            )
-
-        if has_new:
-            scope_type = attrs['scope_type']
-            scope_id = attrs.get('scope_id')
-
-            if scope_type == 'university':
-                if scope_id is not None:
-                    raise serializers.ValidationError(
-                        "scope_id must be null when scope_type is 'university'."
-                    )
+        # Determine scope from legacy fields if new fields missing
+        if not has_scope_type:
+            if attrs.get('school_id'):
+                attrs['scope_type'] = 'school'
+                attrs['scope_id'] = attrs['school_id']
+            elif attrs.get('department_id'):
+                attrs['scope_type'] = 'department'
+                attrs['scope_id'] = attrs['department_id']
+            elif attrs.get('course_id'):
+                attrs['scope_type'] = 'course'
+                attrs['scope_id'] = attrs['course_id']
             else:
-                if scope_id is None:
-                    raise serializers.ValidationError(
-                        f"scope_id is required when scope_type is '{scope_type}'."
-                    )
-        else:
-            # Legacy validation: at least one of the legacy fields must be present
-            if not (attrs.get('school_id') or attrs.get('department_id') or attrs.get('course_id')):
-                raise serializers.ValidationError(
-                    "At least one of school_id, department_id, or course_id must be provided."
-                )
+                # No scope specified – default to university?
+                attrs['scope_type'] = 'university'
+                attrs['scope_id'] = None
+
+        # Ensure scope_id is present for non-university scopes
+        scope_type = attrs['scope_type']
+        if scope_type != 'university' and attrs.get('scope_id') is None:
+            raise serializers.ValidationError({
+                'scope_id': f"scope_id is required when scope_type is '{scope_type}'."
+            })
 
         # Date validation
         if attrs['start_date'] > attrs['end_date']:
             raise serializers.ValidationError("Start date must be before or equal to end date.")
+
+        # Clean up – remove legacy fields to avoid confusion in the view (optional)
+        # The view will use scope_type and scope_id primarily.
 
         return attrs
 

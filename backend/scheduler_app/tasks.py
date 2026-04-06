@@ -5,6 +5,7 @@ from celery.utils.log import get_task_logger
 from datetime import datetime, timedelta
 import time
 import sys
+import pytz
 import os
 from pathlib import Path
 from django.core.mail import send_mail
@@ -68,14 +69,14 @@ def send_timetable_published_notifications(timetable):
                 )
 
     # 2. Notify HODs of departments that have units in this timetable
-    unit_ids = slots.values_list('unit_id', flat=True).distinct()
+    unit_pks = slots.values_list('unit_id', flat=True).distinct()  # primary keys of Unit
     departments = Department.objects.filter(
-        courses__units__unit_id__in=unit_ids
-    ).distinct().select_related('hod__user')
+        courses__units__pk__in=unit_pks   # FIXED: use pk instead of unit_id (UUID)
+    ).distinct().select_related('hod')
     for dept in departments:
-        if dept.hod and dept.hod.user:
+        if dept.hod:
             Notification.objects.create(
-                user=dept.hod.user,
+                user=dept.hod,
                 notification_type='timetable_update',
                 channel='all',
                 title='New Timetable Published',
@@ -83,12 +84,12 @@ def send_timetable_published_notifications(timetable):
                 data={'timetable_id': str(timetable.timetable_id)},
                 scheduled_for=timezone.now()
             )
-            if dept.hod.user.email:
+            if dept.hod.email:
                 send_mail(
                     f'New Timetable Published: {timetable.name}',
-                    f'Dear HOD {dept.hod.user.get_full_name()},\n\nA new timetable "{timetable.name}" has been published for your department ({dept.name}). Please log in to review it.\n\nBest regards,\nUniversity Timetable System',
+                    f'Dear HOD {dept.hod.get_full_name()},\n\nA new timetable "{timetable.name}" has been published for your department ({dept.name}). Please log in to review it.\n\nBest regards,\nUniversity Timetable System',
                     settings.DEFAULT_FROM_EMAIL,
-                    [dept.hod.user.email],
+                    [dept.hod.email],
                     fail_silently=True,
                 )
 
@@ -157,8 +158,8 @@ def send_exam_generated_notifications(exam_ids, scope_info):
     if not exams.exists():
         return
 
-    unit_ids = exams.values_list('unit_id', flat=True).distinct()
-    lecturer_ids = LecturerUnit.objects.filter(unit_id__in=unit_ids).values_list('lecturer_id', flat=True).distinct()
+    unit_pks = exams.values_list('unit_id', flat=True).distinct()  # primary keys of Unit
+    lecturer_ids = LecturerUnit.objects.filter(unit__pk__in=unit_pks).values_list('lecturer_id', flat=True).distinct()
     lecturers = Lecturer.objects.filter(lecturer_id__in=lecturer_ids).select_related('user')
     for lecturer in lecturers:
         if lecturer.user:
@@ -181,12 +182,12 @@ def send_exam_generated_notifications(exam_ids, scope_info):
                 )
 
     departments = Department.objects.filter(
-        courses__units__unit_id__in=unit_ids
-    ).distinct().select_related('hod__user')
+        courses__units__pk__in=unit_pks   # FIXED: use pk instead of unit_id (UUID)
+    ).distinct().select_related('hod')
     for dept in departments:
-        if dept.hod and dept.hod.user:
+        if dept.hod:
             Notification.objects.create(
-                user=dept.hod.user,
+                user=dept.hod,
                 notification_type='exam_reminder',
                 channel='all',
                 title='New Exam Schedule Generated',
@@ -194,12 +195,12 @@ def send_exam_generated_notifications(exam_ids, scope_info):
                 data={'scope': scope_info},
                 scheduled_for=timezone.now()
             )
-            if dept.hod.user.email:
+            if dept.hod.email:
                 send_mail(
                     'New Exam Schedule Generated',
-                    f'Dear HOD {dept.hod.user.get_full_name()},\n\nAn exam schedule has been generated for your department ({dept.name}). Please log in to review it.\n\nBest regards,\nUniversity Timetable System',
+                    f'Dear HOD {dept.hod.get_full_name()},\n\nAn exam schedule has been generated for your department ({dept.name}). Please log in to review it.\n\nBest regards,\nUniversity Timetable System',
                     settings.DEFAULT_FROM_EMAIL,
-                    [dept.hod.user.email],
+                    [dept.hod.email],
                     fail_silently=True,
                 )
 
@@ -982,10 +983,11 @@ def send_scheduled_notifications():
 
 @shared_task
 def send_morning_reminders():
-    today = timezone.now()
-    tomorrow = today + timedelta(days=1)
-    tomorrow_day = tomorrow.strftime('%A').lower()
-    current_week = tomorrow.isocalendar()[1]
+    local_tz = pytz.timezone(settings.TIME_ZONE)
+    now_local = timezone.now().astimezone(local_tz)
+    tomorrow_local = now_local + timedelta(days=1)
+    tomorrow_day = tomorrow_local.strftime('%A').lower()
+    current_week = tomorrow_local.isocalendar()[1]
 
     notification_engine = NotificationEngine()
     tomorrow_slots = TimetableSlot.objects.filter(
@@ -994,26 +996,22 @@ def send_morning_reminders():
     ).select_related('unit', 'lecturer', 'venue', 'timetable')
 
     notifications_created = 0
-    scheduled_time = tomorrow.replace(hour=6, minute=0, second=0, microsecond=0)
+    scheduled_time = timezone.now() + timedelta(days=1)
+    # Adjust scheduled_time to 6 AM local time next day
+    scheduled_time_local = scheduled_time.astimezone(local_tz).replace(hour=6, minute=0, second=0, microsecond=0)
+    scheduled_time_utc = scheduled_time_local.astimezone(pytz.UTC)
 
     for slot in tomorrow_slots:
-        student_units = StudentUnit.objects.filter(
-            unit=slot.unit
-        ).select_related('student', 'student__user')
-
+        # Notify students (same as before but using scheduled_time_utc)
+        student_units = StudentUnit.objects.filter(unit=slot.unit).select_related('student__user')
         for su in student_units:
             student = su.student
             if not student or not student.user:
                 continue
-
             prefs, _ = NotificationPreference.objects.get_or_create(
                 user=student.user,
-                defaults={
-                    'email_notifications': True,
-                    'morning_reminder': True
-                }
+                defaults={'email_notifications': True, 'morning_reminder': True}
             )
-
             if prefs.morning_reminder:
                 class_info = {
                     'unit_name': slot.unit.name,
@@ -1041,20 +1039,17 @@ def send_morning_reminders():
                         'class_time': f"{slot.day} {slot.time_slot}",
                         'venue': slot.venue.name
                     },
-                    scheduled_for=scheduled_time
+                    scheduled_for=scheduled_time_utc
                 )
                 notifications_created += 1
 
+        # Notify lecturer similarly (keep existing logic but use scheduled_time_utc)
         lecturer = slot.lecturer
         if lecturer and lecturer.user:
             prefs, _ = NotificationPreference.objects.get_or_create(
                 user=lecturer.user,
-                defaults={
-                    'email_notifications': True,
-                    'morning_reminder': True
-                }
+                defaults={'email_notifications': True, 'morning_reminder': True}
             )
-
             if prefs.morning_reminder:
                 student_count = StudentUnit.objects.filter(unit=slot.unit).count()
                 class_info = {
@@ -1084,7 +1079,7 @@ def send_morning_reminders():
                         'venue': slot.venue.name,
                         'student_count': student_count
                     },
-                    scheduled_for=scheduled_time
+                    scheduled_for=scheduled_time_utc
                 )
                 notifications_created += 1
 
@@ -1093,15 +1088,17 @@ def send_morning_reminders():
         'classes_tomorrow': tomorrow_slots.count(),
         'day': tomorrow_day,
         'week': current_week,
-        'timestamp': tomorrow.isoformat()
+        'timestamp': scheduled_time_utc.isoformat()
     }
 
 
 @shared_task
 def send_pre_class_reminders():
-    now = timezone.now()
-    current_day = now.strftime('%A').lower()
-    current_hour = now.hour
+    # Get current time in the system's local timezone
+    local_tz = pytz.timezone(settings.TIME_ZONE)
+    now_local = timezone.now().astimezone(local_tz)
+    current_day = now_local.strftime('%A').lower()
+    current_hour = now_local.hour
 
     time_slot_map = {
         7: '07:00-09:00', 8: '07:00-09:00',
@@ -1114,9 +1111,15 @@ def send_pre_class_reminders():
 
     current_time_slot = time_slot_map.get(current_hour)
     if not current_time_slot:
-        return {'sent': 0, 'reason': 'Not within class hours', 'time': now.isoformat()}
+        return {
+            'sent': 0,
+            'reason': 'Not within class hours',
+            'local_time': now_local.isoformat(),
+            'utc_time': timezone.now().isoformat()
+        }
 
-    current_week = now.isocalendar()[1]
+    current_week = now_local.isocalendar()[1]
+
     upcoming_slots = TimetableSlot.objects.filter(
         day=current_day,
         time_slot=current_time_slot,
@@ -1127,10 +1130,8 @@ def send_pre_class_reminders():
     sent_count = 0
 
     for slot in upcoming_slots:
-        student_units = StudentUnit.objects.filter(
-            unit=slot.unit
-        ).select_related('student', 'student__user')
-
+        # Notify students
+        student_units = StudentUnit.objects.filter(unit=slot.unit).select_related('student__user')
         for su in student_units:
             student = su.student
             if not student or not student.user:
@@ -1168,7 +1169,7 @@ def send_pre_class_reminders():
                             'urgent': True,
                             'minutes_to_class': 15
                         },
-                        scheduled_for=now
+                        scheduled_for=timezone.now()
                     )
                 else:
                     Notification.objects.create(
@@ -1184,10 +1185,11 @@ def send_pre_class_reminders():
                             'urgent': True,
                             'minutes_to_class': 15
                         },
-                        scheduled_for=now
+                        scheduled_for=timezone.now()
                     )
                 sent_count += 1
 
+        # Notify lecturer
         lecturer = slot.lecturer
         if lecturer and lecturer.user:
             prefs, _ = NotificationPreference.objects.get_or_create(
@@ -1224,7 +1226,7 @@ def send_pre_class_reminders():
                             'minutes_to_class': 15,
                             'student_count': student_count
                         },
-                        scheduled_for=now
+                        scheduled_for=timezone.now()
                     )
                 else:
                     Notification.objects.create(
@@ -1241,7 +1243,7 @@ def send_pre_class_reminders():
                             'minutes_to_class': 15,
                             'student_count': student_count
                         },
-                        scheduled_for=now
+                        scheduled_for=timezone.now()
                     )
                 sent_count += 1
 
@@ -1251,7 +1253,8 @@ def send_pre_class_reminders():
         'day': current_day,
         'week': current_week,
         'classes_found': upcoming_slots.count(),
-        'timestamp': now.isoformat()
+        'local_time': now_local.isoformat(),
+        'timestamp': timezone.now().isoformat()
     }
 
 

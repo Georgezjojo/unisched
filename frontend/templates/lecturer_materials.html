@@ -1,0 +1,227 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Course Materials | Lecturer{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="page-title">Course Materials Management</h2>
+            <p class="text-muted">Upload, edit or remove learning resources for your units</p>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                <i class="fas fa-upload"></i> Upload New Material
+            </button>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <i class="fas fa-folder-open me-2"></i> Your Materials
+                </div>
+                <div class="card-body">
+                    <div id="materials-loading" class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Loading materials...</p>
+                    </div>
+                    <div id="materials-content" style="display: none;">
+                        <div class="list-group" id="materials-list">
+                            <!-- dynamic items -->
+                        </div>
+                    </div>
+                    <div id="materials-error" class="alert alert-danger d-none" role="alert">
+                        Could not load materials. Please try again later.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1" aria-labelledby="uploadModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="uploadModalLabel">Upload Material</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="uploadForm" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="unitSelect" class="form-label">Unit</label>
+                        <select class="form-select" id="unitSelect" required>
+                            <option value="">Select a unit</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="titleInput" class="form-label">Title</label>
+                        <input type="text" class="form-control" id="titleInput" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="fileInput" class="form-label">File</label>
+                        <input type="file" class="form-control" id="fileInput" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="descriptionInput" class="form-label">Description (optional)</label>
+                        <textarea class="form-control" id="descriptionInput" rows="2"></textarea>
+                    </div>
+                    <div id="uploadStatus" class="small text-muted"></div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="submitUpload">Upload</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    let accessToken = localStorage.getItem('access_token');
+
+    function loadUnitsForSelect() {
+        fetch('/api/lecturer/units/', {
+            headers: { 'Authorization': 'Bearer ' + accessToken }
+        })
+        .then(res => res.json())
+        .then(units => {
+            const select = document.getElementById('unitSelect');
+            select.innerHTML = '<option value="">Select a unit</option>';
+            units.forEach(unit => {
+                const option = document.createElement('option');
+                option.value = unit.id;
+                option.textContent = `${unit.unit_code} - ${unit.unit_name}`;
+                select.appendChild(option);
+            });
+        })
+        .catch(err => console.error('Failed to load units for select', err));
+    }
+
+    function loadMaterials() {
+        fetch('/api/lecturer/materials/', {
+            headers: { 'Authorization': 'Bearer ' + accessToken }
+        })
+        .then(response => {
+            if (!response.ok) throw new Error('HTTP error');
+            return response.json();
+        })
+        .then(data => {
+            document.getElementById('materials-loading').style.display = 'none';
+            const container = document.getElementById('materials-list');
+            container.innerHTML = '';
+            if (data.length === 0) {
+                container.innerHTML = '<div class="alert alert-info">No materials uploaded yet.</div>';
+            } else {
+                data.forEach(mat => {
+                    const item = `
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="fas fa-file-pdf text-danger me-2"></i>
+                                <strong>${mat.title}</strong><br>
+                                <small class="text-muted">Unit: ${mat.unit_name || mat.unit_code} | Uploaded: ${mat.created_at || 'recent'}</small>
+                                ${mat.description ? `<br><small>${mat.description}</small>` : ''}
+                            </div>
+                            <div>
+                                <a href="${mat.file_url}" class="btn btn-sm btn-outline-secondary" target="_blank">
+                                    <i class="fas fa-download"></i> Download
+                                </a>
+                                <button class="btn btn-sm btn-outline-danger ms-2" data-id="${mat.id}" onclick="deleteMaterial(this)">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    container.insertAdjacentHTML('beforeend', item);
+                });
+            }
+            document.getElementById('materials-content').style.display = 'block';
+        })
+        .catch(err => {
+            console.error(err);
+            document.getElementById('materials-loading').style.display = 'none';
+            document.getElementById('materials-error').classList.remove('d-none');
+            // Show placeholder if endpoint not ready
+            document.getElementById('materials-content').style.display = 'block';
+            document.getElementById('materials-list').innerHTML = '<div class="alert alert-warning">Materials API not yet implemented. You can still upload using the form (requires backend endpoint).</div>';
+        });
+    }
+
+    document.getElementById('submitUpload').addEventListener('click', function() {
+        const unitId = document.getElementById('unitSelect').value;
+        const title = document.getElementById('titleInput').value;
+        const file = document.getElementById('fileInput').files[0];
+        const description = document.getElementById('descriptionInput').value;
+
+        if (!unitId || !title || !file) {
+            alert('Please fill all required fields.');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('unit_id', unitId);
+        formData.append('title', title);
+        formData.append('file', file);
+        formData.append('description', description);
+
+        const statusDiv = document.getElementById('uploadStatus');
+        statusDiv.innerHTML = 'Uploading...';
+        statusDiv.classList.add('text-primary');
+
+        fetch('/api/lecturer/materials/upload/', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + accessToken },
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.id) {
+                statusDiv.innerHTML = 'Upload successful!';
+                statusDiv.classList.remove('text-primary');
+                statusDiv.classList.add('text-success');
+                setTimeout(() => {
+                    $('#uploadModal').modal('hide');
+                    loadMaterials();
+                }, 1000);
+            } else {
+                throw new Error(data.error || 'Upload failed');
+            }
+        })
+        .catch(err => {
+            statusDiv.innerHTML = 'Error: ' + err.message;
+            statusDiv.classList.remove('text-primary');
+            statusDiv.classList.add('text-danger');
+        });
+    });
+
+    window.deleteMaterial = function(btn) {
+        const materialId = btn.getAttribute('data-id');
+        if (confirm('Delete this material?')) {
+            fetch(`/api/lecturer/materials/${materialId}/delete/`, {
+                method: 'DELETE',
+                headers: { 'Authorization': 'Bearer ' + accessToken }
+            })
+            .then(res => {
+                if (res.ok) {
+                    loadMaterials();
+                } else {
+                    alert('Delete failed');
+                }
+            });
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadMaterials();
+        loadUnitsForSelect();
+    });
+</script>
+{% endblock %}
+{% endblock %}

@@ -52,10 +52,16 @@
         border-radius: 4px;
         cursor: pointer;
     }
+    .export-buttons button:disabled {
+        background: #6c757d;
+        cursor: not-allowed;
+    }
     .timetable-table {
         width: 100%;
         border-collapse: collapse;
         margin-top: 20px;
+        overflow-x: auto;
+        display: block;
     }
     .timetable-table th, .timetable-table td {
         border: 1px solid #dee2e6;
@@ -141,9 +147,9 @@
     (function() {
         const container = document.getElementById('department-timetable');
         const departmentId = container ? parseInt(container.dataset.departmentId) : null;
-        if (!departmentId) {
-            console.error('Department ID not found');
-            document.getElementById('timetableContent').innerHTML = '<div class="error-message">Department ID missing</div>';
+        if (!departmentId || isNaN(departmentId)) {
+            console.error('Department ID not found or invalid');
+            document.getElementById('timetableContent').innerHTML = '<div class="error-message">Department ID missing or invalid</div>';
             return;
         }
 
@@ -184,6 +190,8 @@
                 }
                 const data = await response.json();
                 renderTimetable(data);
+                // Update button states after fetch (week may be out of range if no data, but we keep same week)
+                updateButtonStates();
             } catch (error) {
                 console.error('Error fetching timetable:', error);
                 const contentDiv = document.getElementById('timetableContent');
@@ -194,7 +202,8 @@
                         <button id="retryBtn" class="btn btn-primary">Retry</button>
                     </div>
                 `;
-                document.getElementById('retryBtn').addEventListener('click', () => fetchTimetable(currentWeek));
+                const retryBtn = document.getElementById('retryBtn');
+                if (retryBtn) retryBtn.addEventListener('click', () => fetchTimetable(currentWeek));
             }
         }
 
@@ -227,7 +236,7 @@
             });
 
             // Build table HTML
-            let html = '<table class="timetable-table">';
+            let html = '<div class="timetable-table-wrapper" style="overflow-x: auto;"><table class="timetable-table">';
             html += '<thead><tr><th>Time / Day</th>';
             days.forEach(day => {
                 html += `<th>${escapeHtml(day)}</th>`;
@@ -258,7 +267,7 @@
                 html += '</tr>';
             });
 
-            html += '</tbody></table>';
+            html += '</tbody></table></div>';
             container.innerHTML = html;
         }
 
@@ -269,35 +278,76 @@
             return div.innerHTML;
         }
 
+        function updateButtonStates() {
+            const prevBtn = document.getElementById('prevWeek');
+            const nextBtn = document.getElementById('nextWeek');
+            if (prevBtn) prevBtn.disabled = (currentWeek <= 1);
+            if (nextBtn) nextBtn.disabled = (currentWeek >= totalWeeks);
+        }
+
         function updateWeekDisplay() {
             document.getElementById('weekDisplay').innerText = `Week ${currentWeek}`;
             fetchTimetable(currentWeek);
+            updateButtonStates();
         }
 
-        document.getElementById('prevWeek').addEventListener('click', () => {
+        async function downloadExport(format) {
+            const btn = format === 'pdf' ? document.getElementById('exportPdf') : document.getElementById('exportExcel');
+            const originalText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = 'Downloading...';
+            try {
+                const response = await authFetch(`/api/timetables/department/${departmentId}/export/${format}/?week=${currentWeek}`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                    }
+                });
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`Export failed: ${errorText}`);
+                }
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `department_timetable_week${currentWeek}.${format}`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+            } catch (error) {
+                console.error(`Export ${format} error:`, error);
+                alert(`Failed to export ${format.toUpperCase()}: ${error.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = originalText;
+            }
+        }
+
+        // Event listeners
+        const prevBtn = document.getElementById('prevWeek');
+        const nextBtn = document.getElementById('nextWeek');
+        if (prevBtn) prevBtn.addEventListener('click', () => {
             if (currentWeek > 1) {
                 currentWeek--;
                 updateWeekDisplay();
             }
         });
-
-        document.getElementById('nextWeek').addEventListener('click', () => {
+        if (nextBtn) nextBtn.addEventListener('click', () => {
             if (currentWeek < totalWeeks) {
                 currentWeek++;
                 updateWeekDisplay();
             }
         });
 
-        document.getElementById('exportPdf').addEventListener('click', () => {
-            window.location.href = `/api/timetables/department/${departmentId}/export/pdf/?week=${currentWeek}`;
-        });
-
-        document.getElementById('exportExcel').addEventListener('click', () => {
-            window.location.href = `/api/timetables/department/${departmentId}/export/excel/?week=${currentWeek}`;
-        });
+        const exportPdfBtn = document.getElementById('exportPdf');
+        const exportExcelBtn = document.getElementById('exportExcel');
+        if (exportPdfBtn) exportPdfBtn.addEventListener('click', () => downloadExport('pdf'));
+        if (exportExcelBtn) exportExcelBtn.addEventListener('click', () => downloadExport('excel'));
 
         // Initial load
-        fetchTimetable(currentWeek);
+        updateWeekDisplay();
     })();
 </script>
 {% endblock %}
